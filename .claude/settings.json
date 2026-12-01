@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node marketing/instagram/tools/host.mjs:*)",
+      "Bash(node marketing/instagram/tools/ig.mjs:*)",
+      "Bash(node marketing/instagram/tools/score.mjs:*)"
+    ]
+  }
+}
