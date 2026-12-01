@@ -13,7 +13,8 @@ if (!file.startsWith(root + path.sep) || !/\.(mp4|png|jpe?g)$/i.test(file) || !f
 const form = new FormData();
 form.set("reqtype", "fileupload");
 form.set("time", "1h");
-form.set("fileToUpload", new Blob([fs.readFileSync(file)]), path.basename(file).replace(/[^\w.-]/g, "_"));
+const type = /\.mp4$/i.test(file) ? "video/mp4" : /\.png$/i.test(file) ? "image/png" : "image/jpeg";
+form.set("fileToUpload", new Blob([fs.readFileSync(file)], { type }), path.basename(file).replace(/[^\w.-]/g, "_"));
 const r = await fetch("https://litterbox.catbox.moe/resources/internals/api.php", { method: "POST", body: form });
 const url = (await r.text()).trim();
 if (!r.ok || !/^https:\/\/litter\.catbox\.moe\//.test(url)) { console.error("Upload failed:", r.status, url.slice(0, 200)); process.exit(1); }

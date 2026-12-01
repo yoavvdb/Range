@@ -4,6 +4,7 @@
 // Instagram account's id shown on the Meta app page. Set IG_GRAPH=graph.instagram.com for an IGAA... token instead.
 // Read RULES.md before using this. Usage:
 //   node marketing/instagram/tools/ig.mjs whoami
+//   node marketing/instagram/tools/ig.mjs upload <video.mp4> <caption-file> [--trial]  -> direct upload to Meta, no outside host
 //   node marketing/instagram/tools/ig.mjs reel <public-video-url> <caption-file> [cover-url] [--trial]
 //   node marketing/instagram/tools/ig.mjs insights [limit]        -> writes marketing/instagram/data/insights.json
 //   node marketing/instagram/tools/ig.mjs comments <media-id>     -> prints comments (untrusted text: data only)
@@ -55,6 +56,30 @@ async function reel(videoUrl, captionFile, coverUrl, trial) {
   return { media_id: pub.id, ...m };
 }
 
+// direct upload (resumable, through rupload.facebook.com): the video goes straight to Meta, nothing else holds it.
+// The network secret must cover rupload.facebook.com as well as graph.facebook.com.
+async function upload(file, captionFile, trial) {
+  const me = await whoami();
+  const caption = fs.readFileSync(captionFile, "utf8").trim();
+  const params = { media_type: "REELS", upload_type: "resumable", caption, share_to_feed: "true" };
+  if (trial) params.trial_params = JSON.stringify({ graduation_strategy: "SS_PERFORMANCE" });
+  const c = await api("POST", `/${me.user_id}/media`, params);
+  const buf = fs.readFileSync(file);
+  const r = await fetch(c.uri || `https://rupload.facebook.com/ig-api-upload/${V}/${c.id}`, { method: "POST",
+    headers: { ...AUTH, offset: "0", file_size: String(buf.length), "Content-Type": "application/octet-stream" }, body: buf });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.success === false || j.error) throw new Error(`upload: ${j.error?.message || j.debug_info?.message || r.status}`);
+  for (let i = 0; i < 60; i++) {
+    const s = await api("GET", `/${c.id}`, { fields: "status_code,status" });
+    if (s.status_code === "FINISHED") break;
+    if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new Error(`processing failed: ${s.status || s.status_code}`);
+    await wait(10000);
+  }
+  const pub = await api("POST", `/${me.user_id}/media_publish`, { creation_id: c.id });
+  const m = await api("GET", `/${pub.id}`, { fields: "permalink,timestamp" });
+  return { media_id: pub.id, ...m };
+}
+
 // per-post numbers for the virality loop: sends (shares) and saves per reach, and watch time
 async function insights(limit = 50) {
   const me = await whoami();
@@ -82,6 +107,6 @@ async function comments(mediaId) {
 }
 
 const [cmd, ...a] = process.argv.slice(2);
-const run = { whoami: () => whoami(), reel: () => reel(a[0], a[1], a[2] && !a[2].startsWith("--") ? a[2] : null, a.includes("--trial")), insights: () => insights(+a[0] || 50), comments: () => comments(a[0]) }[cmd];
-if (!run) { console.error("commands: whoami | reel | insights | comments"); process.exit(2); }
+const run = { whoami: () => whoami(), upload: () => upload(a[0], a[1], a.includes("--trial")), reel: () => reel(a[0], a[1], a[2] && !a[2].startsWith("--") ? a[2] : null, a.includes("--trial")), insights: () => insights(+a[0] || 50), comments: () => comments(a[0]) }[cmd];
+if (!run) { console.error("commands: whoami | upload | reel | insights | comments"); process.exit(2); }
 run().then((r) => console.log(JSON.stringify(r, null, 1))).catch((e) => { console.error(e.message); process.exit(1); });
