@@ -1,0 +1,170 @@
+{
+ "poses": "../../assets/poses.js",
+ "music": "vlog-hiphop",
+ "speed": 1.1,
+ "end_hold": 0.5,
+ "tag": "HIP MOBILITY FIX",
+ "tagY": 290,
+ "scenes": [
+  {
+   "say": "Let's fix his hip mobility. Three moves.",
+   "min": 2.4,
+   "texts": [
+    {
+     "text": "LET'S FIX HIS",
+     "y": 430,
+     "px": 120,
+     "w": 900
+    },
+    {
+     "text": "HIP MOBILITY",
+     "y": 560,
+     "px": 120,
+     "w": 900,
+     "color": "red"
+    }
+   ],
+   "pills": [
+    {
+     "text": "3 MOVES",
+     "y": 690,
+     "color": "amber",
+     "px": 56
+    }
+   ],
+   "shots": [
+    {
+     "fig": "h5",
+     "mode": "loop",
+     "yaw": 1.57,
+     "big": 1.0,
+     "feet": 1520,
+     "dx": -40
+    }
+   ]
+  },
+  {
+   "say": [
+    "One: ninety-ninety switches.",
+    "Ten each side."
+   ],
+   "min": 3.0,
+   "pills": [
+    {
+     "text": "1 \u00b7 90/90 SWITCHES",
+     "y": 450,
+     "color": "red",
+     "px": 92
+    },
+    {
+     "text": "10 each side",
+     "y": 610,
+     "color": "green",
+     "px": 60,
+     "at": 0.9
+    }
+   ],
+   "shots": [
+    {
+     "fig": "h3",
+     "mode": "loop",
+     "yaw": 1.2
+    }
+   ]
+  },
+  {
+   "say": [
+    "Two: world's greatest stretch.",
+    "Five each side."
+   ],
+   "min": 3.0,
+   "pills": [
+    {
+     "text": "2 \u00b7 WORLD'S GREATEST",
+     "y": 450,
+     "color": "red",
+     "px": 84
+    },
+    {
+     "text": "5 each side",
+     "y": 680,
+     "color": "green",
+     "px": 60,
+     "at": 0.9
+    }
+   ],
+   "shots": [
+    {
+     "fig": "wgs",
+     "mode": "loop",
+     "yaw": 0.6
+    }
+   ],
+   "texts": [
+    {
+     "text": "STRETCH",
+     "y": 560,
+     "px": 64,
+     "w": 900,
+     "color": "red"
+    }
+   ]
+  },
+  {
+   "say": [
+    "Three: cossack squats.",
+    "Eight each side."
+   ],
+   "min": 3.0,
+   "pills": [
+    {
+     "text": "3 \u00b7 COSSACK SQUATS",
+     "y": 450,
+     "color": "red",
+     "px": 92
+    },
+    {
+     "text": "8 each side",
+     "y": 610,
+     "color": "green",
+     "px": 60,
+     "at": 0.9
+    }
+   ],
+   "shots": [
+    {
+     "fig": "h5",
+     "mode": "loop",
+     "yaw": 1.57
+    }
+   ]
+  },
+  {
+   "say": "Which one is hardest for you?",
+   "min": 2.0,
+   "texts": [
+    {
+     "text": "WHICH ONE IS HARDEST?",
+     "y": 450,
+     "px": 100,
+     "w": 900
+    },
+    {
+     "text": "1, 2 OR 3",
+     "y": 620,
+     "px": 150,
+     "w": 900,
+     "color": "red"
+    }
+   ],
+   "shots": [
+    {
+     "fig": "h7",
+     "mode": "hold",
+     "yaw": 0.4,
+     "check": true
+    }
+   ]
+  }
+ ]
+}
