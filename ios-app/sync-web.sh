@@ -6,5 +6,5 @@ set -e
 cd "$(dirname "$0")"
 rm -rf www && mkdir -p www
 cp -R "${1:-../site}/." www/
-rm -f www/sw.js www/wod.json   # no service worker in the native shell; the workout feed is read from the web
+rm -f www/sw.js   # no service worker in the native shell
 echo "www/ ready: $(ls www | wc -l) files"

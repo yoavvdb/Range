@@ -2108,7 +2108,7 @@ function render(){
   $("#screen").innerHTML=SCREENS[top.name](top.p);
   const root=stack.length===1;
   $("#tabbar").hidden=!root;$("#app").classList.toggle("sub",!root);
-  const tabs={home:["home","Today"],rebuild:["heart","Rebuild"],training:["cal","Training"],profile:["user","Profile"]};
+  const tabs={home:["home","Today"],rebuild:["heart","Rebuild"],profile:["user","Profile"]};
   const ti=["home","rebuild","profile"].indexOf(stack[0].name);$("#tabbar").style.setProperty("--ti",Math.max(0,ti));
   document.querySelectorAll("#tabbar button").forEach(b=>{const[icn,l]=tabs[b.dataset.t];b.innerHTML=ic(icn)+l;b.toggleAttribute("aria-current",false);if(b.dataset.t===stack[0].name)b.setAttribute("aria-current","page")});
   (AFTER[top.name]||(()=>{}))(top.p);
@@ -2188,12 +2188,6 @@ ACT.startKind=d=>{
   const k=d.kind;
   if(k==="rebuild"){ACT.tab({t:"rebuild"});return}
   if(k==="library"){go("library");return}
-  // Recover goes straight to everything you logged a score for today (from SugarWOD or added by hand)
-  if(k==="recover"){const td=loggedToday();if(td.length){recoverFrom(td);return}
-    const tw=S.training.find(w=>w.date===todayIso()&&w.moves.length);if(tw){recoverFrom([tw]);return}}
-  // Activate goes straight to your next workout's movements
-  // only today's workout: posted with movements -> they are filled in; a rest day or nothing posted -> an empty list to fill yourself
-  if(k==="activate"){const tw=S.training.find(w=>w.date===todayIso()&&!w.example&&w.moves.length);if(tw){prepFor(tw);return}}
   if(k==="daily"){go("daily");return}
   if((k==="activate"||k==="recover")&&(S.sports||[]).length<=1){startWizard({kind:k,sport:(S.sports||[])[0]||"crossfit",moves:[]});return}
   if(k==="activate"||k==="recover")go("sport",{kind:k});
@@ -2231,12 +2225,11 @@ ACT.dailyGo=()=>startWizard({kind:"daily"});
 /* ================= wizard ================= */
 let W=null;
 const STEPS={activate:["moves","sore","time","equip","summary"],recover:["moves","sore","time","equip","summary"],daily:["time","equip","summary"],target:["zone","time","equip","summary"]};
-const STEPICON={moves:"move",sore:"target",time:"clock",equip:"equip",zone:"target"},STEPCAP={moves:"Workout",sore:"Sore",time:"Time",equip:"Kit",zone:"Zone"};
+const STEPICON={moves:"move",sore:"target",time:"clock",equip:"equip",zone:"target"},STEPCAP={moves:"Moves",sore:"Sore",time:"Time",equip:"Kit",zone:"Zone"};
 function startWizard(o){
   W={hist:[],kind:o.kind,mw:o.mw||null,sport:o.sport||null,moves:o.moves?o.moves.slice():[],from:o.from||null,minutes:null,equip:S.equip.slice(),zone:null,step:0,done:{},
     sore:S.sore&&S.sore.day===todayIso()?S.sore.a.slice():[]};
-  // Activate and Recover always open on the movements: today's workout is already filled in, and you can take some out
-  // or add others to warm up (or release) for something else
+  // Activate and Recover open on the movements: you pick what you're training today (or trained), nothing is synced
   if(W.minutes==null)W.minutes=(S.lastMin||{})[W.kind]||null;
   go("wizard",{});
 }
@@ -2257,7 +2250,7 @@ SCREENS.wizard=()=>{
   if(step==="moves"){
     const sp=W.sport?SPI[W.sport]:null;
     const sugg=(sp?sp.m:Object.keys(MOVES)).filter(m=>!W.moves.includes(m)).slice(0,8);
-    body=`<div class="stephead x3"><span class="bub">${ic("move")}</span><div><h3>${W.kind==="recover"?"Release After":"Warm Up For"}</h3>${W.from?`<p>${esc(W.from)}</p>`:""}</div>${W.moves.length>1?`<button class="link" data-act="clearMoves">Clear</button>`:""}</div>
+    body=`<div class="stephead x3"><span class="bub">${ic("move")}</span><div><h3>${W.kind==="recover"?"What Did You Train?":"What Are You Training?"}</h3>${W.from?`<p>${esc(W.from)}</p>`:""}</div>${W.moves.length>1?`<button class="link" data-act="clearMoves">Clear</button>`:""}</div>
     ${W.moves.length?`<div class="mlist">${W.moves.map(m=>`<div><span>${esc(m)}</span><button data-act="rmMove" data-m="${esc(m)}" aria-label="Remove ${esc(m)}">${ic("x")}</button></div>`).join("")}</div>`:`<p class="muted" style="margin:0">Add at least one movement you're training to continue.</p>`}
     ${sugg.length?`<div class="stack" style="gap:8px"><span class="eyebrow">Add</span><div class="chipset">${sugg.map(m=>`<button class="chip" data-act="addMove" data-m="${esc(m)}">${ic("plus")}${esc(m)}</button>`).join("")}</div></div>`:""}`;
     cta=`<button class="btn sec" data-act="moveSheet">${ic("plus")}Add Movement</button><button class="btn" data-act="wNext" ${W.moves.length?"":"disabled"}>Next</button>`;
@@ -4088,7 +4081,9 @@ function buildPlan(o){
     tips:o.kind==="recover"?RECOVER_TIPS:null};
 }
 
-/* ================= training (workouts pasted from SugarWOD) ================= */
+/* ================= movements and dates =================
+   Workouts no longer come into Range: S.training stays empty, so the helpers below return nothing
+   and Activate / Recover work only from the movements you pick. */
 // Ordered most-specific first; matched text is removed so "handstand push-up" isn't also a "push-up".
 const ALIASES=[
  ["Burpee Broad Jump",/burpee broad jumps?|\bbbjs?\b/],
@@ -4167,14 +4162,14 @@ const todayIso=()=>iso(new Date());
 const addDays=(s,n)=>{const d=fromIso(s);d.setDate(d.getDate()+n);return iso(d)};
 const daysFrom=(a,b)=>Math.round((fromIso(b)-fromIso(a))/864e5); // b - a in days
 function dayLabel(s){const n=daysFrom(todayIso(),s);if(n===0)return"Today";if(n===1)return"Tomorrow";if(n===-1)return"Yesterday";return fromIso(s).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}
-if(!Array.isArray(S.training))S.training=[];
+S.training=[];delete S.sync;
 // today's workout counts as done once it has a logged score (or you marked it), not only after "Mark done"
 const isPast=w=>w.date<todayIso()||(w.date===todayIso()&&(w.done||!!w.result||!!w.marked));
 function upcoming(){return S.training.filter(w=>!isPast(w)).sort((a,b)=>a.date.localeCompare(b.date))}
 function past(){return S.training.filter(isPast).sort((a,b)=>b.date.localeCompare(a.date))}
 // did you actually do it? A synced day is only your gym's programme until you log a score or tick it done;
 // workouts you add yourself count as done once their day has passed (or when ticked)
-const isSynced=w=>w.source==="sugarwod-auto"||w.source==="sugarwod-public";
+const isSynced=()=>false; // nothing is synced any more
 const didIt=w=>!!w.result||!!w.marked||(!isSynced(w)&&!!w.done);
 // the day you actually did a session: when you logged its score if that's later than its programmed date
 // (catching up on missed days means doing the 5 Oct programme on the 14th and logging it under the 5th)
@@ -4207,152 +4202,6 @@ function wTitle(w){
   return[...new Set(p)].join(" · ")||w.title}
 // the warm-up follows the session's own order (movement 1 is primed fully);
 // warm-up and accessory parts of the written workout go last so they never count as movement 1
-function prepFor(w){const mw=moveWeights(w),ord=movesInOrder((w.text||"")+"\n"+(w.title||"")),at=m=>{const i=ord.indexOf(m);return i<0?99:i};
-  const moves=w.moves.slice().sort((a,b)=>((mw[a]??1)<1)-((mw[b]??1)<1)||at(a)-at(b));
-  startWizard({kind:"activate",sport:S.sports[0]||"crossfit",moves,mw,from:wTitle(w)})}
-function recoverFrom(list){const moves=[...new Set(list.flatMap(w=>w.moves))],mw={};list.forEach(w=>{const x=moveWeights(w);for(const m in x)mw[m]=Math.max(mw[m]??0,x[m])});startWizard({kind:"recover",sport:S.sports[0]||"crossfit",moves,mw,from:list.length===1?wTitle(list[0]):`${list.length} workouts · ${dayLabel(doneDay(list[0]))}`})}
-ACT.prepNext=()=>{const n=nextSession();if(n)prepFor(n)};
-ACT.recoverRecent=()=>{const r=recentSessions();if(r.length)recoverFrom(r)};
-ACT.prepW=d=>{const w=S.training.find(x=>x.id===d.id);if(w)prepFor(w)};
-ACT.recW=d=>{const w=S.training.find(x=>x.id===d.id);if(!w)return;const same=didIt(w)?sessionsDoneOn(doneDay(w)).filter(x=>x.moves.length):[];recoverFrom(same.length>1&&same.includes(w)?same:[w])};
-ACT.doneW=d=>{const w=S.training.find(x=>x.id===d.id);if(!w)return;if(isPast(w)&&isSynced(w)&&!w.result)w.marked=!w.marked;else{w.done=!w.done;w.marked=w.done}save();render()};
-
-/* Back from a break: a gap of 7+ days since the last session with scores.
-   Detraining research: strength holds for ~2-3 weeks off, but tissue tolerance and bar speed drop sooner,
-   so the first week back runs about one program week behind (roughly 5% under the written %), then rejoins. */
-function breakInfo(){
-  const t=todayIso(),logged=S.training.filter(w=>w.date<t&&(w.result||w.done)&&!w.example).sort((a,b)=>b.date.localeCompare(a.date));
-  if(!logged.length)return null;
-  const last=logged[0],gap=daysFrom(last.date,t);if(gap<7)return null;
-  const wk=list=>Math.max(0,...list.flatMap(w=>[...(w.text||"").matchAll(/week\s*(\d+)/gi)].map(m=>+m[1])));
-  return{last,gap,lastWeek:wk(logged.slice(0,6)),nowWeek:wk(upcoming().slice(0,7)),until:addDays(t,6)};
-}
-function reentryFor(w){
-  const b=breakInfo();if(!b||w.date>b.until||!w.moves.length)return"";
-  const pcts=[...(w.text||"").matchAll(/(\d{2,3}(?:[.,]\d)?)\s*%/g)].map(m=>parseFloat(m[1].replace(",","."))).filter(v=>v>=50&&v<=100);
-  if(pcts.length){const top=Math.max(...pcts);return`top sets around ${Math.round((top-5)*2)/2}% instead of ${top}%. Stop the build when the bar slows.`}
-  return"keep it to RPE 7: same movements, a little lighter, nothing to failure.";
-}
-ACT.breakRecover=()=>{const b=breakInfo(),n=nextSession();startWizard({kind:"activate",sport:S.sports[0]||"crossfit",moves:n?n.moves:[],from:"Back from a Break"})};
-const breakPanel=()=>{const b=breakInfo();if(!b)return"";
-  return`<div class="panel"><h3>Back from a Break</h3><p class="muted" style="margin:0;font-size:calc(14px * var(--ts))">${b.gap} days off. Go about 5% lighter this week.</p>
-   <button class="btn sec" data-act="breakRecover">Longer Warm-Up</button></div>`};
-const wRow=w=>{
-  const up=!isPast(w),f=focusOf({kind:"activate",moves:w.moves,mw:moveWeights(w)});
-  return `<div class="wrow"><div class="wd"><b>${dayLabel(w.date)}</b>${w.example?'<span class="pill">Example</span>':""}</div>
-   <button class="wt" data-act="editW" data-id="${w.id}"><b>${esc(wTitle(w))}</b>
-   ${w.result?(()=>{const r=w.result.split(/\s*;\s*/).filter(Boolean).map(x=>x.replace(/ RX$/,w.result.includes("scaled")?" RX":""));return`<span class="wres">${r.slice(0,2).map(x=>`<small>${esc(x)}</small>`).join("")}${r.length>2?`<small class="muted">+${r.length-2} more</small>`:""}</span>`})():""}
-   ${up&&reentryFor(w)?`<small class="c-warn">Go ~5% lighter</small>`:""}
-   ${up&&w!==nextSession()&&rbWorkoutWarn(w.moves,moveWeights(w))?`<small class="c-warn">Rebuild: lighten or swap</small>`:""}
-   ${w.moves.length||/rest|recovery|off/i.test(w.title||"")?"":`<small>No movements found. Tap to add them.</small>`}</button>
-   <div class="wa">${up&&w.moves.length?`<button class="link" data-act="prepW" data-id="${w.id}">Prepare</button>`:""}${w.moves.length&&(!up||w.date===todayIso())?`<button class="link" data-act="recW" data-id="${w.id}">${(n=>n>1?`Recover all ${n}`:"Recover")(didIt(w)?sessionsDoneOn(doneDay(w)).length:0)}</button>`:""}</div></div>`;
-};
-SCREENS.training=()=>{
-  const nx=nextSession(),rec=recentSessions(),load=recentLoad(),mx=Math.max(1,...Object.values(load)),ups=upcoming().filter(w=>w.date<=addDays(todayIso(),6)),ps=scoredRecent(3);
-  const sc=scores();
-  return `<div class="hdr" style="grid-template-columns:1fr"><div class="brand">Range<b>.</b></div></div>
-  <div class="stack" style="padding-top:8px">
-  <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap" data-tour="train-top"><h1>Training</h1><span style="display:flex;gap:16px;align-items:center;padding-bottom:4px">${S.training.length?`<button class="link" data-act="importW">Import</button>`:""}<button class="link" data-act="addW">${ic("plus","")} Add Workout</button></span></div>
-  ${S.training.length?"":`<div class="banner" data-tour="bring"><div><h3>Bring In Your Workouts</h3><p class="muted" style="font-size:calc(14px * var(--ts));margin:6px 0 0">Add the workouts you train: type one in, paste it from any whiteboard, or import from SugarWOD. Range finds the movements, then prepares you for upcoming sessions and helps you recover from past ones.</p></div><button class="btn" data-act="addW">Add a Workout</button><button class="btn sec" data-act="importW">Import from SugarWOD</button><button class="btn sec" data-act="exampleWeek">Try with an Example Week</button></div>`}
-  ${sugarRow()}
-  ${breakPanel()}
-  ${nx?`<div class="panel"><span class="eyebrow">Next session · ${dayLabel(nx.date)}</span><h3 class="clamp2">${esc(wTitle(nx))}</h3>
-     ${nx.moves.length?"":`<p class="muted" style="margin:0;font-size:calc(14px * var(--ts))">Add movements so Range knows what to prepare.</p>`}
-     ${rbNote(rbWorkoutWarn(nx.moves,moveWeights(nx)))}
-     <button class="btn" data-act="prepNext" ${nx.moves.length?"":"disabled"}>Prepare</button></div>`:""}
-  ${rec.length?`<div class="panel"><span class="eyebrow">${recLabel(rec)}</span><h3>${esc(rec.map(wTitle).join(" + "))}</h3>
-<button class="btn sec" data-act="recoverRecent">Recover</button></div>`:""}
-  ${loadPanel()}
-  ${ups.length?`<div class="stack" style="gap:4px"><span class="eyebrow">This week</span><div class="wlist">${ups.map(wRow).join("")}</div></div>`:""}
-  ${ps.length?`<div class="stack" style="gap:4px"><span class="eyebrow">Recover · your last ${ps.length===1?"session":ps.length+" sessions"}</span><div class="wlist">${ps.map(wRow).join("")}</div></div>`:""}
-  </div>`;
-};
-
-/* add / edit sheet */
-let TR=null;
-ACT.addW=()=>openWSheet(null);
-ACT.editW=d=>openWSheet(S.training.find(w=>w.id===d.id));
-function openWSheet(w){
-  TR={id:w?w.id:null,added:[],removed:[],auto:[],example:w?!!w.example:false};
-  if(w){TR.auto=parseMoves(w.text);TR.added=w.moves.filter(m=>!TR.auto.includes(m));TR.removed=TR.auto.filter(m=>!w.moves.includes(m))}
-  sheet(`<h3>${w?"Edit Workout":"Add a Workout"}</h3>
-  <div class="scroll">
-    <div class="frow" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px"><label class="field" style="flex:1"><span class="eyebrow">Date</span><input type="date" id="wdate" value="${w?w.date:todayIso()}"></label>
-    <label class="field" style="flex:1.4"><span class="eyebrow">Name (optional)</span><input id="wtitle" placeholder="e.g. Fran" value="${w?esc(w.title||""):""}" autocomplete="off"></label></div>
-    <label class="field"><span class="eyebrow">Workout</span><textarea id="wtext" rows="7" placeholder="Type or paste the workout here, e.g.&#10;21-15-9&#10;Thrusters 95/65&#10;Pull-ups">${w?esc(w.text||""):""}</textarea></label>
-    <div class="stack" style="gap:8px"><span class="eyebrow">Movements found · tap to remove</span><div id="wmoves" class="chipset"></div></div>
-    <div class="stack" style="gap:8px"><span class="eyebrow">Missing one?</span><label class="search" style="box-shadow:none">${ic("search")}<input id="wq" placeholder="Search movements" autocomplete="off" aria-label="Search movements"></label><div id="wres" class="res"></div></div>
-  </div>
-  <div style="display:grid;gap:8px"><button class="btn" data-act="trSave">${w?"Save Changes":"Save Workout"}</button>${w?`<button class="btn sec" style="color:var(--bad)" data-act="trDel">Delete Workout</button>`:""}</div>`);
-  $("#wtext").addEventListener("input",e=>{TR.auto=parseMoves(e.target.value);drawWMoves()});
-  $("#wq").addEventListener("input",drawWRes);
-  drawWMoves();
-}
-const trMoves=()=>[...TR.auto.filter(m=>!TR.removed.includes(m)),...TR.added.filter(m=>!TR.auto.includes(m)||TR.removed.includes(m))].filter((m,i,a)=>a.indexOf(m)===i);
-function drawWMoves(){const ms=trMoves();$("#wmoves").innerHTML=ms.length?ms.map(m=>`<button class="chip on" data-act="trRm" data-m="${esc(m)}">${esc(m)}${ic("x")}</button>`).join(""):`<span class="muted" style="font-size:calc(14px * var(--ts))">Paste a workout and the movements show up here.</span>`;drawWRes()}
-function drawWRes(){const q=($("#wq").value||"").trim().toLowerCase();const ms=trMoves();$("#wres").innerHTML=q?Object.keys(MOVES).filter(m=>!ms.includes(m)&&m.toLowerCase().includes(q)).slice(0,5).map(m=>`<button data-act="trAdd" data-m="${esc(m)}"><span>${esc(m)}</span>${ic("plus")}</button>`).join("")||`<p class="muted" style="margin:0;font-size:calc(14px * var(--ts))">No movement matches "${esc(q)}".</p>`:""}
-ACT.trRm=d=>{TR.added=TR.added.filter(m=>m!==d.m);if(TR.auto.includes(d.m)&&!TR.removed.includes(d.m))TR.removed.push(d.m);drawWMoves()};
-ACT.trAdd=d=>{TR.removed=TR.removed.filter(m=>m!==d.m);if(!TR.added.includes(d.m))TR.added.push(d.m);$("#wq").value="";drawWMoves()};
-ACT.trSave=()=>{
-  const date=$("#wdate").value||todayIso(),text=$("#wtext").value.trim(),title=$("#wtitle").value.trim(),moves=trMoves();
-  if(!text&&!title&&!moves.length){$("#wtext").focus();return}
-  if(TR.id){const w=S.training.find(x=>x.id===TR.id);Object.assign(w,{date,text,title,moves})}
-  else S.training.push({id:"w"+Date.now().toString(36),date,text,title,moves,done:false});
-  save();closeSheet();render();
-};
-/* import: SugarWOD's own CSV export, or range-training.json from the sugarwod-sync tool */
-function parseCsv(text){
-  const s=String(text).replace(/^﻿/,""),rows=[];let row=[],f="",q=false;
-  for(let i=0;i<s.length;i++){const c=s[i];
-    if(q){if(c==='"'&&s[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}
-    else if(c==='"')q=true;else if(c===","){row.push(f);f=""}
-    else if(c==="\n"||c==="\r"){if(c==="\r"&&s[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=c}
-  if(f!==""||row.length){row.push(f);rows.push(row)}
-  return rows;
-}
-function csvDate(raw){
-  const s=String(raw||"").trim(),p=n=>String(n).padStart(2,"0");let m;
-  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return`${m[1]}-${p(+m[2])}-${p(+m[3])}`;
-  if((m=s.match(/^(\d{4})(\d{2})(\d{2})$/)))return`${m[1]}-${m[2]}-${m[3]}`;
-  if((m=s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/))){let[a,b,y]=[+m[1],+m[2],+m[3]];if(y<100)y+=2000;const[mo,d]=a>12?[b,a]:[a,b];return`${y}-${p(mo)}-${p(d)}`}
-  return null;
-}
-function importText(name,text){
-  let rows=[];
-  if(/\.json$/i.test(name)||/^\s*[{[]/.test(text)){
-    const j=JSON.parse(text);const list=Array.isArray(j)?j:j.workouts;
-    if(!Array.isArray(list))throw new Error("This JSON file has no workouts list. Use the file from `sugarwod-sync export`.");
-    rows=list.map(w=>({date:w.date,title:w.title||"",text:w.text||w.description||"",result:w.result||""}));
-  }else{
-    const r=parseCsv(text),head=(r[0]||[]).map(h=>h.trim().toLowerCase());
-    if(!head.includes("date")||!head.includes("description"))throw new Error("This CSV isn't a SugarWOD export. Use workouts.csv from Export Workouts on your SugarWOD profile.");
-    const g=(row,k)=>{const i=head.indexOf(k);return i>=0?(row[i]||"").trim():""};
-    rows=r.slice(1).filter(x=>x.some(c=>c.trim())).map(x=>({date:csvDate(g(x,"date")),title:g(x,"title"),text:g(x,"description"),result:g(x,"best_result_display")||g(x,"best_result_raw")}));
-  }
-  const r=mergeRows(rows,"import");save();return r;
-}
-const wKey=w=>`${w.date}|${(w.title||"").toLowerCase().trim()}|${(w.text||"").toLowerCase().replace(/\s+/g," ").slice(0,60)}`;
-function mergeRows(rows,source){
-  const key=wKey;
-  const have=new Set(S.training.map(key));let added=0,skipped=0;const fresh=[],recent=addDays(todayIso(),-3);
-  rows.forEach((w,i)=>{
-    if(!w.date||!/^\d{4}-\d{2}-\d{2}$/.test(w.date)){skipped++;return}
-    if(have.has(key(w))){const o=S.training.find(x=>key(x)===key(w));if(o){const nowScored=w.result&&(!o.result||(w.loggedAt&&w.loggedAt!==o.loggedAt));if(w.result)o.result=w.result;if(w.loggedAt)o.loggedAt=w.loggedAt;if(nowScored&&doneDay(o)>=recent)fresh.push(o)}return}
-    // a score for a day we only had the programming for: replace that synced entry instead of adding a second one
-    const plan=w.result&&S.training.find(x=>x.date===w.date&&x.source===source&&!x.result);
-    if(plan){plan.title=w.title||"";plan.text=w.text||"";plan.result=w.result;plan.loggedAt=w.loggedAt||null;plan.moves=parseMoves(plan.title+"\n"+plan.text);have.add(key(w));if(doneDay(plan)>=recent)fresh.push(plan);return}
-    have.add(key(w));added++;
-    const row={id:"i"+Date.now().toString(36)+i,date:w.date,title:w.title||"",text:w.text||"",result:w.result||"",loggedAt:w.loggedAt||null,source,moves:parseMoves((w.title||"")+"\n"+(w.text||"")+"\n"+(w.extra||"")),done:w.date<todayIso()};
-    S.training.push(row);if(row.result&&doneDay(row)>=recent)fresh.push(row);
-  });
-  return{total:rows.length,added,skipped,fresh};
-}
-/* ---- Workout feed ----
-   An hourly GitHub workflow reads the gym's public workout feed (no login, no key) and publishes it as wod.json
-   next to the app. Range loads it here, keeps your chosen track (RX-Club by default) and turns each day into a workout. */
-// inside the native iOS shell the page is a local file, so the workout feed is read from the web
-const SYNC_FILE=location.protocol==="capacitor:"?"https://yoavvdb.github.io/Range/wod.json":"wod.json";
-let syncAvail=null; // null = unknown, true/false after the first check
 // AES-GCM + PBKDF2 unseal: used by the encrypted GitHub backup of your own data
 async function unsealBox(box,pass){
   const u=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)),enc=new TextEncoder();
@@ -4360,154 +4209,10 @@ async function unsealBox(box,pass){
   const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:u(box.salt),iterations:box.iter||250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u(box.iv)},key,u(box.ct))));
 }
-const FEED_SKIP=/^(rest day|full rest day)$/i;
-function feedRows(data,track){
-  const rows=[];
-  for(const [date,items] of Object.entries(data.days||{})){
-    const mine=(items||[]).filter(w=>w.track===track).sort((a,b)=>(a.order||0)-(b.order||0));
-    if(!mine.length)continue;
-    const body=mine.filter(w=>w.text);
-    const title=(body.length?body:mine).slice(0,2).map(w=>w.title.replace(/:$/,"")).filter(Boolean).join(" + ")||"Workout";
-    const text=mine.map(w=>(w.title?w.title+"\n":"")+(w.text||"")).join("\n\n");
-    // the gym's own movement tags are loose ("Clean" on a clean prep), so they only fill in when the text names nothing we know
-    const extra=parseMoves(title+"\n"+text).length?"":mine.flatMap(w=>w.movements||[]).join("\n");
-    rows.push({date,title,text,extra});
-  }
-  return rows;
-}
-async function autoSync(force){
-  if(API)return acctPull(force);
-  S.sync=S.sync||{};
-  if(!force&&S.sync.feed&&S.sync.checked&&Date.now()-S.sync.checked<20*60e3)return; // the first run of the new feed always goes through
-  let data;
-  try{const r=await fetch(SYNC_FILE+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;data=await r.json();syncAvail=!!(data&&data.format==="range-wod/1")}catch(e){syncAvail=false}
-  if(!syncAvail){if(stack[stack.length-1].name==="profile")render();return}
-  try{
-    // the tracks the gym programs, biggest first; RX-Club unless you picked another
-    const cnt={};Object.values(data.days||{}).forEach(l=>l.forEach(w=>{if(w.track)cnt[w.track]=(cnt[w.track]||0)+1}));
-    const tracks=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
-    let track=S.sync.track;if(!track||!tracks.includes(track))track=tracks.includes("RX-Club")?"RX-Club":tracks[0]||"";
-    const rows=feedRows(data,track);
-    // the feed is the whiteboard as it is now: drop earlier synced programming (the old login sync included) that is no longer on it,
-    // unless you ticked it, so the next session is never an outdated version
-    const inFeed=new Set(rows.map(w=>wKey({date:w.date,title:w.title,text:w.text})));
-    // another track's workouts go at once (even ones you ticked), so Activate and Recover only ever see the track you follow
-    S.training=S.training.filter(w=>!(w.source==="sugarwod-public"&&w.track&&w.track!==track)&&!((w.source==="sugarwod-public"||(w.source==="sugarwod-auto"&&w.date>=todayIso()))&&!w.result&&!w.marked&&!inFeed.has(wKey(w))));
-    const r=mergeRows(rows,"sugarwod-public");
-    S.training.forEach(w=>{if(w.source==="sugarwod-public"&&!w.track)w.track=track});
-    S.sync={...S.sync,feed:1,track,tracks,checked:Date.now(),syncedAt:data.fetchedAt||null,count:rows.length,lastAdded:r.added,error:""};
-  }catch(e){S.sync={...S.sync,checked:Date.now(),error:"Couldn't read the workout feed."}}
-  save();const top=stack[stack.length-1].name;if(top==="profile"||top==="home")render();
-}
 const agoText=t=>{if(!t)return"never";const m=Math.round((Date.now()-new Date(t))/6e4);return m<2?"just now":m<60?`${m} min ago`:m<1440?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} d ago`};
-ACT.syncKey=()=>{const sy=S.sync||{},tr=sy.tracks||[];if(!tr.length)return;
-  sheet(`<h3>Your Program</h3><p class="muted" style="margin:0 0 10px">Activate and Recover follow the workouts your gym posts for it.</p><div class="scroll"><div class="stack" style="gap:10px">${tr.map(t=>`<button class="opt ${t===sy.track?"on":""}" data-act="syncTrack" data-t="${esc(t)}"><span>${esc(t)}</span><span class="radio"></span></button>`).join("")}</div></div>`)};
-ACT.syncTrack=async d=>{if(d.t===(S.sync||{}).track){closeSheet();return}
-  S.sync={...(S.sync||{}),track:d.t,checked:0};S.training=S.training.filter(w=>w.source!=="sugarwod-public");save();closeSheet();SYNCING=true;render();
-  try{await autoSync(true)}finally{SYNCING=false;render()}
-  const t=todayIso(),n=S.training.filter(w=>w.source==="sugarwod-public"&&w.date>=t&&w.moves.length).length;
-  toast(n?`${d.t}: ${n} workout${n===1?"":"s"} ready for Activate and Recover`:`${d.t}: no workouts posted yet`)};
 // a short note at the bottom, over the tab bar
 function toast(msg){const old=document.getElementById("toast");if(old)old.remove();const d=document.createElement("div");d.id="toast";d.setAttribute("role","status");d.textContent=msg;document.body.appendChild(d);
   try{d.animate([{opacity:0,transform:"translate(-50%,12px)"},{opacity:1,transform:"translate(-50%,0)"}],{duration:300,easing:"cubic-bezier(.23,1,.32,1)"})}catch(e){}setTimeout(()=>{try{d.animate([{opacity:1},{opacity:0}],{duration:250}).onfinish=()=>d.remove()}catch(e){d.remove()}},2800)}
-// Sync button: spins while it works, then says what happened for a few seconds
-let SYNCING=false,syncDone=0;
-const syncBtn=()=>SYNCING?`<button class="syncbtn busy" disabled aria-live="polite">${ic("sync")}${SYNCING==="sugarwod"?"Reading SugarWOD…":"Syncing…"}</button>`:Date.now()-syncDone<4000?`<button class="syncbtn ok" data-act="syncNow">${ic("check")}${(S.sync||{}).error?"Check the Message":"Up to Date"}</button>`:`<button class="syncbtn" data-act="syncNow">${ic("sync")}Sync Now</button>`;
-// with GitHub backup set up (its token on this device), Sync now also asks GitHub to read SugarWOD right away,
-// then waits up to ~3 min for the fresh file; otherwise it picks up the latest hourly file
-async function kickGithubSync(){if(API||!BK||!BK.token||!BK.repo)return false;
-  try{const r=await fetch(`https://api.github.com/repos/${BK.repo}/actions/workflows/sugarwod-sync.yml/dispatches`,{method:"POST",headers:{Authorization:"Bearer "+BK.token,Accept:"application/vnd.github+json"},body:JSON.stringify({ref:"main"})});return r.status===204}catch(e){return false}}
-ACT.syncNow=async()=>{if(SYNCING)return;SYNCING=true;render();
-  try{await autoSync(true);
-    if(await kickGithubSync()){SYNCING="sugarwod";render();const before=(S.sync||{}).syncedAt;
-      for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,15000));await autoSync(true);if((S.sync||{}).syncedAt!==before)break}}}
-  finally{SYNCING=false;syncDone=Date.now();render();setTimeout(()=>{if(Date.now()-syncDone>=3900)render()},4000)}};
-ACT.importW=()=>{sheet(`<h3>Import from SugarWOD</h3><div class="scroll">
-  <div class="stack" style="gap:8px"><b>Your logged history and results</b>
-   <ol class="steps">
-    <li>On a computer or phone browser, go to <a href="https://app.sugarwod.com" target="_blank" rel="noopener">app.sugarwod.com</a> and log in. The export isn't available in the SugarWOD app itself.</li>
-    <li>Click your name or profile picture to open your profile page.</li>
-    <li>Click <b>Export Workouts</b> on the right side of the page.</li>
-    <li>SugarWOD emails you <b>workouts.csv</b>. Save it, then choose it below.</li>
-   </ol></div>
-  <div class="stack" style="gap:6px"><b>Your gym's upcoming whiteboard</b><p class="muted" style="margin:0;font-size:calc(14px * var(--ts))">Run <b>sugarwod-sync export</b> on your computer and pick the <b>range-training.json</b> it writes.</p></div>
-  <label class="btn" for="impFile" style="cursor:pointer">Choose a file</label>
-  <input type="file" id="impFile" accept=".csv,.json,text/csv,application/json" hidden>
-  <p id="impMsg" class="muted" style="margin:0;font-size:calc(14px * var(--ts))" aria-live="polite"></p>
-  </div><button class="btn sec" data-act="closeImp">Done</button>`);
-  $("#impFile").addEventListener("change",e=>{
-    const f=e.target.files&&e.target.files[0];if(!f)return;
-    const rd=new FileReader();
-    rd.onload=()=>{try{const r=importText(f.name,String(rd.result));$("#impMsg").textContent=`Read ${r.total} workouts from ${f.name}: ${r.added} new${r.skipped?`, ${r.skipped} skipped because the date couldn't be read`:""}.`;$("#impMsg").style.color="var(--accent)"}catch(err){$("#impMsg").textContent=err.message;$("#impMsg").style.color="var(--bad)"}};
-    rd.onerror=()=>{$("#impMsg").textContent="Couldn't read that file. Try choosing it again."};
-    rd.readAsText(f);
-  });
-};
-ACT.closeImp=()=>{closeSheet();render()};
-ACT.trDel=()=>{S.training=S.training.filter(w=>w.id!==TR.id);save();closeSheet();render()};
-ACT.exampleWeek=()=>{
-  const t=todayIso(),ex=[
-   [-2,"Back squat + Fran","Back Squat 5x5 @75%\n\nFran\n21-15-9\nThrusters 95/65\nPull-ups"],
-   [-1,"Engine day","EMOM 24\n1: 15/12 cal row\n2: 12 toes-to-bar\n3: 40 double-unders\n4: rest"],
-   [1,"Snatch complex","Snatch: power snatch + overhead squat, build to heavy\n\nThen 5 RFT\n10 wall balls\n10 box jumps\n200m run"],
-   [3,"Gymnastics","EMOM 12\n3 bar muscle-ups\n6 HSPU\n\nThen 3x 20m handstand walk"],
-  ];
-  ex.forEach(([o,title,text],i)=>S.training.push({id:"ex"+i+Date.now().toString(36),date:addDays(t,o),title,text,moves:parseMoves(text),done:false,example:true}));
-  save();render();
-};
-
-/* ================= notifications =================
-   "Scores in, time to recover". Two routes:
-   1. In the app: when a sync brings in a score you just logged, Range shows a notification.
-   2. In the background: the GitHub sync sends a Web Push (VAPID) to this phone, even with Range closed.
-      Needs VAPID keys on GitHub (push-key.txt is published next to the app) and this phone's subscription
-      saved as the PUSH_SUBSCRIPTION secret. On iPhone this works in the home-screen app (iOS 16.4+). */
-const canNotify=()=>"Notification" in window;
-const notifyOn=()=>canNotify()&&Notification.permission==="granted"&&S.notify&&S.notify.on;
-async function showNote(title,body,url,tag){
-  if(!canNotify()||Notification.permission!=="granted")return false;
-  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,tag,icon:"icon-192.png",data:{url}});return true}}catch(e){}
-  try{const n=new Notification(title,{body,tag});n.onclick=()=>{focus();openUrl(url)};return true}catch(e){return false}
-}
-function recoverNudge(list){
-  if(!notifyOn()||!list||!list.length)return;
-  const w=list.slice().sort((a,b)=>doneDay(b).localeCompare(doneDay(a)))[0],day=doneDay(w),all=sessionsDoneOn(day),f=focusOf({kind:"recover",moves:[...new Set(all.flatMap(x=>x.moves))],mw:all.reduce((m,x)=>{const y=moveWeights(x);for(const k in y)m[k]=Math.max(m[k]??0,y[k]);return m},{})});
-  showNote(`Scores in: ${all.length>1?`${all.length} workouts`:wTitle(w)}`,`Nice work. Take 10 minutes to recover your ${f.map(k=>AN[k].toLowerCase()).join(" and ")||"body"}.`,`./#recover=${day}`,`recover-${day}`);
-}
-function openUrl(u){
-  const m=String(u||"").match(/#recover=(\d{4}-\d{2}-\d{2})/);if(!m)return;
-  const ws=S.training.filter(w=>w.moves.length&&(doneDay(w)===m[1]||(w.date===m[1]&&!didIt(w))));if(ws.length)recoverFrom(ws);
-}
-if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="open")openUrl(e.data.url)});
-ACT.notifTog=async()=>{
-  if(!canNotify()){$("#ntMsg").textContent="This browser can't show notifications. On iPhone, add Range to your home screen first (Share → Add to Home Screen) and open it from there.";return}
-  if(S.notify&&S.notify.on){S.notify={...S.notify,on:false};save();render();return}
-  const p=await Notification.requestPermission();
-  if(p!=="granted"){$("#ntMsg").textContent="Notifications are blocked. Allow them for Range in your phone's settings.";return}
-  S.notify={...(S.notify||{}),on:true};save();render();
-};
-ACT.notifTest=async()=>{const w=scoredRecent(1)[0];const ok=await showNote(w?`Scores in: ${wTitle(w)}`:"Range","This is how the recover reminder looks. Tap it to start recovery.",w?`./#recover=${w.date}`:"./","range-test");$("#ntMsg").textContent=ok?"Sent. Check your notifications.":"Couldn't show it. Check that notifications are allowed for Range."};
-const b64u=s=>{const p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-ACT.pushSetup=async()=>{
-  if(API)return acctPush();
-  const msg=$("#ntMsg");msg.textContent="Setting up…";
-  let key="";try{const r=await fetch("push-key.txt",{cache:"no-store"});if(r.ok)key=(await r.text()).trim()}catch(e){}
-  if(!key){msg.textContent="No push key next to the app yet. On your computer run: node src/cli.js vapid, add VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY as GitHub secrets, run the workflow once, then try again.";return}
-  try{
-    const reg=await navigator.serviceWorker.ready;
-    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-    const box=$("#subBox");box.hidden=false;box.value=JSON.stringify(sub);box.select();
-    try{await navigator.clipboard.writeText(box.value);msg.textContent="Copied. In GitHub add it as the secret PUSH_SUBSCRIPTION. From the next sync on, a new score sends you a recover reminder even when Range is closed."}
-    catch(e){msg.textContent="Copy the text below and add it in GitHub as the secret PUSH_SUBSCRIPTION."}
-  }catch(e){msg.textContent="This phone couldn't subscribe. On iPhone, open Range from the home screen icon (iOS 16.4 or later)."}
-};
-const notifPanel=()=>`<div class="panel"><h3>Notifications</h3>
-  <button class="toggle" data-act="notifTog"><span>Remind Me to Recover When I Log a Score</span><span class="sw ${notifyOn()?"on":""}"></span></button>
-  ${notifyOn()?`<p class="muted" style="margin:0;font-size:calc(14px * var(--ts))">${API?"Range checks for new scores when you open it. Connect this phone to also get reminders while Range is closed.":"Range checks your SugarWOD sync when you open it. For reminders while it's closed, connect this phone to the GitHub sync once."}</p>
-  <div class="frow"><button class="btn sec" style="flex:1" data-act="pushSetup">Connect This Phone</button><button class="btn sec" style="flex:1" data-act="notifTest">Send a Test</button></div>
-  <textarea id="subBox" class="field" rows="3" hidden readonly style="width:100%;background:var(--surface2);color:var(--ink);border:0;border-radius:10px;padding:10px;font-size:calc(12px * var(--ts))"></textarea>`:""}
-  <p id="ntMsg" class="muted" style="margin:0;font-size:calc(13px * var(--ts))" aria-live="polite"></p></div>`;
-
 /* ---- test figures and sides ----
    Each self-screen and test gets a demo figure. One-sided tests run Right, then Left, never together,
    unless the movement itself uses both sides (squat, hinge, both-arm reach). seq: compare-both questions. */
@@ -4952,14 +4657,6 @@ function radar(sc){
   return `<svg class="radar" viewBox="-70 -8 340 216" role="img" aria-label="Mobility scores by area">${g}</svg>`;
 }
 const KN={activate:"Activate",recover:"Recover",daily:"Daily",target:"Target",single:"Single stretch"};
-// SugarWOD connection, one row on Profile (workouts arrive by themselves and feed Activate, Recover and the load bars)
-function sugarRow(){const sy=S.sync||{};
-  if(API)return connPanel();
-  if(syncAvail!==true&&!sy.syncedAt)return"";
-  return`<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:12px"><button data-act="syncKey" style="display:grid;text-align:left;min-height:44px;align-content:center" aria-label="Choose your SugarWOD track"><span style="font-size:calc(14px * var(--ts));font-weight:600">SugarWOD · ${esc(sy.track||"RX-Club")}</span><span class="${sy.error?"c-bad":"muted"}" style="font-size:calc(12px * var(--ts))">${sy.error?esc(sy.error):`Updated ${agoText(sy.syncedAt)}`}</span></button>${syncBtn()}</div>`}
-// how hard each area worked in the last 3 days, from the synced workouts
-function loadPanel(){const load=recentLoad(),mx=Math.max(1,...Object.values(load));return S.training.length?`<div class="panel"><span class="eyebrow">Load from the last 3 days</span>
-     <ul class="bars">${AREAS.map(a=>{const v=load[a.k]/mx;const c=v>.66?"var(--bad)":v>.33?"var(--warn)":"var(--good)";return`<li><span>${a.n}</span><span class="tr"><i style="width:${Math.max(4,v*100)}%;background:${c}"></i></span><b style="font-size:calc(11px * var(--ts));color:var(--muted)">${v>.66?"High":v>.33?"Mid":"Low"}</b></li>`}).join("")}</ul></div>`:""}
 /* ================= Profile: a dashboard of three slides, settings behind the gear ================= */
 let PROF_TAB="dash";const PROF_TABS=[["dash","Dashboard"],["equip","Equipment"],["prog","Progress"]];
 const userName=()=>S.name||(SBU&&SBU.email?(e=>e?e[0].toUpperCase()+e.slice(1):"")(SBU.email.split("@")[0].split(/[+._-]/)[0]):"")||"Athlete";
@@ -4985,8 +4682,7 @@ function dashPane(sc){
     const pri=sportPriority(sc),weakest=AREAS.slice().sort((x,y)=>sc[x.k]-sc[y.k])[0].k;
     return`<div class="panel"><h3>Mobility Levels</h3>
     ${ks.map(k=>{const r=sportLevel(k,sc),l=level(r.level);return`<div class="slv"><div><b>${SPI[k].n}</b><small class="muted">${r.lim?`Held back most by ${AN[r.lim]}`:"No area holding you back"}</small></div><span class="pill ${l.c}">${r.level}</span></div>`}).join("")}
-</div>`})()}
-  ${loadPanel()}`}
+</div>`})()}`}
 function equipPane(){return`<div class="panel" data-tour="sports"><div style="display:flex;justify-content:space-between;align-items:center"><h3>My Sports</h3><button class="link" data-act="sportsSheet">Edit</button></div>
     <div class="chipset">${S.sports.map(k=>`<span class="chip">${SPI[k].n}</span>`).join("")}</div></div>
   <div class="panel" data-tour="equip"><h3>My Equipment</h3><div class="chipset">${EQUIP.map(e=>`<button class="chip ${S.equip.includes(e.k)?"on":""}" data-act="profEq" data-e="${e.k}">${ic(e.k)}${e.n}</button>`).join("")}</div></div>`}
@@ -5028,11 +4724,11 @@ function testChart(){
     ${pts0.length===1?`<p class="muted" style="margin:0;font-size:calc(13px * var(--ts));text-align:center">Retest in a month to see your line move.</p>`:""}</div>`}
 ACT.progMetric=d=>{PROG_METRIC=d.m;PROF_ANIM=true;render()};
 SCREENS.profile=()=>{
-  const sc=scores(),sy=S.sync||{};
+  const sc=scores();
   return`<div class="hdr"><span></span><span></span><button data-act="settings" aria-label="Settings" data-tour="gear">${ic("gear")}</button></div>
   <div class="stack" style="padding-top:4px">
   <div class="phead"><button class="avatar" data-act="nameSheet" aria-label="Your Name">${esc(userName()[0]||"A").toUpperCase()}</button>
-    <div class="pwho"><button class="pname" data-act="nameSheet">${esc(userName())}</button>${sy.track?`<button class="pprog" data-act="syncKey" data-tour="program"><i class="pdot"></i>${esc(sy.track)}</button>`:""}</div></div>
+    <div class="pwho"><button class="pname" data-act="nameSheet">${esc(userName())}</button></div></div>
   <div class="pseg" role="tablist"><i class="plens" style="--pi:${PROF_TABS.findIndex(t=>t[0]===PROF_TAB)}"></i>${PROF_TABS.map(([k,n])=>`<button role="tab" aria-selected="${k===PROF_TAB}" class="${k===PROF_TAB?"on":""}" data-act="profTab" data-p="${k}">${n}</button>`).join("")}</div>
   <div id="pane" class="stack">${PROF_TAB==="dash"?dashPane(sc):PROF_TAB==="equip"?equipPane():progPane(sc)}</div>
   </div>`};
@@ -5052,7 +4748,6 @@ ACT.scoreTest=()=>{closeSheet();ACT.openTest()};
 SCREENS.settings=()=>`${hdr()}
   <div class="stack" style="padding-top:4px">
   <h1>Settings</h1>
-  ${sugarRow()}
   <div class="panel"><h3>Player</h3>
     <button class="toggle" data-act="setTog" data-k="sound"><span>Sound Cues</span><span class="sw ${S.settings.sound?"on":""}"></span></button>
     <button class="toggle" data-act="setTog" data-k="voice"><span>Voice Coach</span><span class="sw ${S.settings.voice?"on":""}"></span></button>
@@ -5062,7 +4757,6 @@ SCREENS.settings=()=>`${hdr()}
     <div class="toggle" style="border:0"><span>Time between sets</span><span class="chipset">${[5,10,15].map(v=>`<button class="chip ${S.settings.ready===v?"on":""}" data-act="setReady" data-v="${v}">${v}s</button>`).join("")}</span></div>
   </div>
   ${API?acctPanel():sbPanel()}
-  ${notifPanel()}
   ${API?"":`<div class="panel"><h3>Your Data</h3><p class="muted" style="margin:0;font-size:calc(14px * var(--ts))">Move it to another phone by hand: copy it here and paste it in Range there.</p>
     <div class="frow"><button class="btn sec" style="flex:1" data-act="copyData">Copy My Data</button><button class="btn sec" style="flex:1" data-act="pasteData">Paste Data</button></div>
     <p id="dataMsg" class="muted" style="margin:0;font-size:calc(13px * var(--ts))" aria-live="polite"></p><textarea id="dataBox" class="field" rows="3" hidden style="width:100%;background:var(--surface2);color:var(--ink);border:0;border-radius:10px;padding:10px"></textarea>
@@ -5175,15 +4869,12 @@ const SEED=null;
 applyFigStyle();
 // the 3D engine starts once the launch screen is gone, so its setup work doesn't make the animation stutter
 let started3d=false;const start3d=()=>{if(started3d)return;started3d=true;if(S.settings.fig3d!==false)FIG3D.start()};if(!document.getElementById("splash"))start3d();
-setTimeout(()=>autoSync(false),400);
 function checkRoutineHash(){if(!/^#r=/.test(location.hash))return;const r=parseRoutine(location.hash);history.replaceState(null,"",location.pathname+location.search);if(r)setTimeout(()=>offerRoutine(r),400)}
 checkRoutineHash();addEventListener("hashchange",checkRoutineHash);
-if(/^#recover=/.test(location.hash)){const u=location.hash;history.replaceState(null,"",location.pathname+location.search);setTimeout(()=>openUrl(u),300)}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")autoSync(false)});
 
 /* ================= backup to your GitHub repository =================
    After changes, Range saves your data (encrypted with your passphrase, the same RANGE_SYNC_KEY as the
-   SugarWOD sync) to backup/range-backup.enc in your Range repository. On a new phone, a new app address or
+   old workout sync) to backup/range-backup.enc in your Range repository. On a new phone, a new app address or
    after anything wipes the browser's storage, connect once and restore. The token stays on this device. */
 const BK_PATH="backup/range-backup.enc";
 async function sealBox(obj,pass){
@@ -5250,7 +4941,7 @@ ACT.bkRestore=async()=>{const m=$("#bkMsg");m.className="muted";
     if(!confirm(`Replace the data on this phone with your backup from ${new Date(o.at).toLocaleString()}?`)){m.textContent="";return}
     const keepKey=S.sync&&S.sync.key;S=Object.assign(JSON.parse(S_FRESH),o.data);if(keepKey)S.sync={...(S.sync||{}),key:keepKey};
     BK={...cfg,last:o.at};localStorage.setItem("range-backup-cfg",JSON.stringify(BK));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-    applyFigStyle();closeSheet();stack=[{name:"home",p:{}}];render();autoSync(true)}
+    applyFigStyle();closeSheet();stack=[{name:"home",p:{}}];render()}
   catch(e){m.className="c-bad";m.textContent=e.message}};
 ACT.bkNow=async()=>{try{await backupNow()}catch(e){bkFail(e)}render()};
 ACT.bkOff=()=>{BK=null;localStorage.removeItem("range-backup-cfg");closeSheet();render()};
@@ -5264,7 +4955,7 @@ async function api(method,path,body){
   if(!r.ok){const e=new Error((j&&j.error)||"Couldn't reach Range. Check your connection.");e.status=r.status;throw e}
   return j;
 }
-let CONNS=null,PROVIDERS=null,acctTimer=null;
+let acctTimer=null;
 function acctSave(){clearTimeout(acctTimer);acctTimer=setTimeout(()=>{const d={...S};delete d.sync;api("PUT","/data",{data:d}).catch(()=>{})},1500)}
 async function acctBoot(){
   try{ACCOUNT=(await api("GET","/me")).user}catch(e){ACCOUNT=null}
@@ -5273,78 +4964,22 @@ async function acctBoot(){
   if(S._owner&&S._owner!==ACCOUNT.email){const keep=S.settings;S=JSON.parse(S_FRESH);S.settings=keep}
   try{const r=await api("GET","/data");if(r.data&&(r.data._upd||0)>=(S._upd||0)){const keep=S.settings;S=Object.assign(JSON.parse(S_FRESH),r.data);S.settings=Object.assign({},keep,r.data.settings||{})}}catch(e){}
   S._owner=ACCOUNT.email;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  acctSave();render();refreshConns();acctPull(true);
+  acctSave();render();
 }
-async function acctPull(force){
-  if(!ACCOUNT)return;
-  S.sync=S.sync||{};
-  if(!force&&S.sync.checked&&Date.now()-S.sync.checked<5*60e3)return;
-  try{
-    const r=await api("GET","/workouts");
-    const m=mergeRows(r.workouts.map(w=>({date:w.date,title:w.title,text:w.text,result:w.result,loggedAt:w.loggedAt})),"sugarwod-auto");
-    S.sync={...S.sync,checked:Date.now(),syncedAt:r.syncedAt,count:r.workouts.length,error:""};
-    if(m.fresh.length)recoverNudge(m.fresh);
-  }catch(e){if(e.status===401)return authScreen("in");S.sync={...S.sync,checked:Date.now(),error:e.message}}
-  save();const top=stack[stack.length-1].name;if(top==="profile"||top==="home")render();
-}
-async function refreshConns(){try{CONNS=(await api("GET","/connections")).connections}catch(e){CONNS=CONNS||[]}const top=stack[stack.length-1].name;if(top==="training"||top==="profile")render()}
-const connStatus=c=>c.status==="ok"?{c:"c-good",t:"on"}:c.status==="auth_failed"?{c:"c-bad",t:"login rejected"}:c.status==="error"?{c:"c-bad",t:"needs attention"}:{c:"",t:"connecting"};
-function connPanel(){
-  if(CONNS===null)return`<div class="panel"><span class="eyebrow">Connected Platforms</span><div class="muted" style="font-size:calc(14px * var(--ts))">Loading…</div></div>`;
-  if(!CONNS.length)return`<div class="panel"><span class="eyebrow">Connect your gym</span><div style="font-size:calc(14px * var(--ts))">Connect SugarWOD and your gym's programming and your scores arrive here every hour. Range then prepares you for what's coming and helps you recover from what you did.</div><button class="btn" data-act="connAdd">Connect a Platform</button></div>`;
-  return`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span class="eyebrow">Connected Platforms</span><button class="link" data-act="conns">Manage</button></div>
-    ${CONNS.map(c=>{const st=connStatus(c);return`<div style="display:flex;justify-content:space-between;gap:10px;font-size:calc(14px * var(--ts))"><span><b>${esc(c.name)}</b>${c.info&&c.info.track?` · ${esc(c.info.track)}`:""}</span><span class="${st.c}">${st.t}${c.lastSync?` · ${agoText(c.lastSync)}`:""}</span></div>${c.error&&c.status!=="ok"?`<div class="muted" style="font-size:calc(13px * var(--ts))">${esc(c.error)}</div>`:""}`}).join("")}
-    <span style="justify-self:start">${syncBtn()}</span></div>`;
-}
-ACT.conns=()=>{
-  sheet(`<h3>Connected Platforms</h3><div class="scroll"><div class="stack" style="gap:10px">${(CONNS||[]).map(c=>{const st=connStatus(c);return`<div class="panel" style="gap:8px">
-    <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="${st.c}" style="font-size:calc(13px * var(--ts))">${st.t}</span></div>
-    <div class="muted" style="font-size:calc(13px * var(--ts))">${esc(c.label||"")}${c.info&&c.info.track?` · program ${esc(c.info.track)}`:""}${c.lastSync?` · synced ${agoText(c.lastSync)}`:""}</div>
-    ${c.error&&c.status!=="ok"?`<div class="c-bad" style="font-size:calc(13px * var(--ts))">${esc(c.error)}</div>`:""}
-    <div class="frow"><button class="btn sec" style="flex:1" data-act="connSync" data-id="${c.id}">Sync Now</button><button class="btn sec" style="flex:1" data-act="connForm" data-p="${c.provider}" data-id="${c.id}">Update Login</button></div>
-    <button class="link" style="justify-self:start;color:var(--bad)" data-act="connDel" data-id="${c.id}">Remove and Delete the Stored Login</button></div>`}).join("")}
-    <p id="cMsg" class="muted" style="margin:0;font-size:calc(13px * var(--ts))" aria-live="polite"></p></div></div><button class="btn" data-act="connAdd">Connect Another Platform</button>`);
-};
-ACT.connAdd=async()=>{
-  sheet(`<h3>Connect a Platform</h3><div class="scroll"><p class="muted" style="margin:0">Loading…</p></div>`);
-  try{PROVIDERS=PROVIDERS||(await api("GET","/providers")).providers}catch(e){$(".sheet .scroll").innerHTML=`<p class="c-bad">${esc(e.message)}</p>`;return}
-  $(".sheet .scroll").innerHTML=`<div class="stack" style="gap:8px">${PROVIDERS.map(p=>p.available?`<button class="opt" data-act="connForm" data-p="${p.id}"><span><b>${esc(p.name)}</b><br><small class="muted">${esc(p.blurb)}</small></span></button>`
-    :`<div class="opt" style="opacity:.55;cursor:default"><span><b>${esc(p.name)}</b> <small>· coming</small><br><small class="muted">${esc(p.blurb)}</small></span></div>`).join("")}</div>`;
-};
-ACT.connForm=async d=>{
-  try{PROVIDERS=PROVIDERS||(await api("GET","/providers")).providers}catch(e){return}
-  const p=PROVIDERS.find(x=>x.id===d.p);if(!p)return;
-  sheet(`<h3>${d.id?"Update":"Connect"} ${esc(p.name)}</h3><div class="scroll"><form id="cForm" class="stack" style="gap:10px" onsubmit="return false">
-    ${p.fields.map(f=>`<label class="field"><span class="eyebrow">${esc(f.label)}</span><input name="${f.key}" type="${f.type==="password"?"password":f.type==="email"?"email":"text"}" autocomplete="off" ${f.required?"required":""}></label>`).join("")}
-    <p class="muted" style="margin:0;font-size:calc(13px * var(--ts))">${esc(p.consent)}</p><p id="cMsg" style="margin:0;font-size:calc(14px * var(--ts))" aria-live="polite"></p></form></div>
-    <button class="btn" data-act="connSave" data-p="${p.id}" ${d.id?`data-id="${d.id}"`:""}>${d.id?"Save and Sync":"Connect"}</button>`);
-};
-ACT.connSave=async d=>{
-  const f=$("#cForm"),fields=Object.fromEntries([...f.querySelectorAll("input")].map(i=>[i.name,i.value])),msg=$("#cMsg"),btn=$("[data-act=connSave]");
-  msg.className="muted";msg.textContent="Connecting and reading your training. This can take up to a minute…";btn.disabled=true;
-  try{
-    const r=d.id?await api("PATCH","/connections/"+d.id,{fields}):await api("POST","/connections",{provider:d.p,fields});
-    await refreshConns();await acctPull(true);
-    if(r.result&&!r.result.ok){msg.className="c-bad";msg.textContent="Connected, but the first sync failed: "+r.result.error+" Range will retry.";btn.disabled=false;return}
-    closeSheet();render();
-  }catch(e){msg.className="c-bad";msg.textContent=e.message;btn.disabled=false}
-};
-ACT.connSync=async d=>{const m=$("#cMsg");if(m)m.textContent="Syncing…";try{const r=await api("POST",`/connections/${d.id}/sync`);if(m)m.textContent=r.result.ok?`Synced ${r.result.count} days.`:r.result.error;await refreshConns();acctPull(true)}catch(e){if(m)m.textContent=e.message}};
-ACT.connDel=async d=>{if(!confirm("Remove this connection? Its stored login and synced workouts are deleted from Range."))return;try{await api("DELETE","/connections/"+d.id);S.training=S.training.filter(w=>w.source!=="sugarwod-auto");save();await refreshConns();acctPull(true);closeSheet();render()}catch(e){const m=$("#cMsg");if(m)m.textContent=e.message}};
 function acctPanel(){return`<div class="panel" data-tour="account"><h3>Account</h3><div style="font-size:calc(14px * var(--ts))">Signed in as <b>${esc(ACCOUNT?ACCOUNT.email:"")}</b>. Your data is saved to your account and follows you to every device.</div>
-  <div class="frow"><button class="btn sec" style="flex:1" data-act="conns">Connected Platforms</button><button class="btn sec" style="flex:1" data-act="signOut">Sign Out</button></div>
+  <div class="frow"><button class="btn sec" style="flex:1" data-act="signOut">Sign Out</button></div>
   <button class="link" style="justify-self:start;color:var(--bad)" data-act="delAcct">Delete My Account</button></div>`}
-ACT.signOut=async()=>{try{await api("POST","/auth/logout")}catch(e){}ACCOUNT=null;CONNS=null;const keep=S.settings;S=JSON.parse(S_FRESH);S.settings=keep;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen("in")};
-ACT.delAcct=()=>sheet(`<h3>Delete Your Account</h3><div class="scroll"><p style="margin:0">This permanently deletes your Range account, your data, and every connected login stored for you. It can't be undone.</p>
+ACT.signOut=async()=>{try{await api("POST","/auth/logout")}catch(e){}ACCOUNT=null;const keep=S.settings;S=JSON.parse(S_FRESH);S.settings=keep;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}authScreen("in")};
+ACT.delAcct=()=>sheet(`<h3>Delete Your Account</h3><div class="scroll"><p style="margin:0">This permanently deletes your Range account, and your data. It can't be undone.</p>
   <label class="field"><span class="eyebrow">Your Range password</span><input id="daPw" type="password" autocomplete="current-password"></label><p id="daMsg" class="c-bad" style="margin:0;font-size:calc(14px * var(--ts))"></p></div>
   <button class="btn" style="background:var(--bad)" data-act="delAcctGo">Delete Everything</button>`);
-ACT.delAcctGo=async()=>{try{await api("DELETE","/me",{password:$("#daPw").value});ACCOUNT=null;CONNS=null;S=JSON.parse(S_FRESH);try{localStorage.removeItem(KEY)}catch(e){}closeSheet();authScreen("up")}catch(e){$("#daMsg").textContent=e.message}};
+ACT.delAcctGo=async()=>{try{await api("DELETE","/me",{password:$("#daPw").value});ACCOUNT=null;S=JSON.parse(S_FRESH);try{localStorage.removeItem(KEY)}catch(e){}closeSheet();authScreen("up")}catch(e){$("#daMsg").textContent=e.message}};
 function authScreen(mode){
   document.body.style.overflow="hidden";
   $("#layer").innerHTML=`<div class="full"><div class="inner"><div class="hdr" style="grid-template-columns:1fr"><div class="brand" style="text-align:center">Range<b>.</b></div></div>
    <form id="auth" class="stack" style="align-content:start" onsubmit="return false">
     <h1>${mode==="up"?"Create Your Account":"Welcome Back"}</h1>
-    <p class="muted" style="margin:0">${mode==="up"?"Mobility and recovery built around your actual training. Connect your gym's app and Range keeps up with you.":"Sign in to your Range account."}</p>
+    <p class="muted" style="margin:0">${mode==="up"?"Know your mobility score. Fix it in 10 minutes a day.":"Sign in to your Range account."}</p>
     <label class="field"><span class="eyebrow">Username or email</span><input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="field"><span class="eyebrow">Password${mode==="up"?" (at least 10 characters)":""}</span><input name="password" type="password" autocomplete="${mode==="up"?"new-password":"current-password"}" required></label>
     <p id="auMsg" class="c-bad" style="margin:0;font-size:calc(14px * var(--ts))" aria-live="polite"></p>
@@ -5360,17 +4995,6 @@ ACT.authGo=async d=>{
   try{await api("POST",d.m==="up"?"/auth/signup":"/auth/login",{email,password});$("#layer").innerHTML="";document.body.style.overflow="";await acctBoot()}
   catch(e){msg.textContent=e.message;btn.disabled=false}
 };
-async function acctPush(){
-  const msg=$("#ntMsg");msg.textContent="Setting up…";
-  try{
-    const {key}=await api("GET","/push/key");
-    if(!key){msg.textContent="Push reminders aren't switched on for this Range server yet.";return}
-    const reg=await navigator.serviceWorker.ready;
-    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-    await api("POST","/push/subscribe",{sub:sub.toJSON()});
-    msg.textContent="This phone is connected. When a new score syncs, you'll get a recover reminder, even with Range closed.";
-  }catch(e){msg.textContent=e.status?e.message:"This phone couldn't subscribe. On iPhone, open Range from the home screen icon (iOS 16.4 or later)."}
-}
 
 /* move data between the web link and the installed app (each keeps its own storage) */
 ACT.copyData=async()=>{
@@ -5390,7 +5014,7 @@ ACT.applyPaste=()=>{
 
 /* ================= Range accounts (Supabase) =================
    Optional: sign up / sign in from Profile and your Range data (tests, sessions, routines, settings) is saved to your
-   account and follows you to any device. The SugarWOD passphrase and backup token never leave this phone.
+   account and follows you to any device. The backup token never leaves this phone.
    Table + row-level security: supabase/schema.sql in the repo. */
 const SB_URL="https://xssgqlosuwsquesqdqif.supabase.co",SB_KEY="sb_publishable_ptwUPG47NEU23AMIeT7LdA_FMDclNt8";
 /* Sign in with Apple / Google (Supabase OAuth). On the web the page goes to Apple or Google and comes back here with the
@@ -5409,27 +5033,27 @@ function sbLoad(){if(SB)return Promise.resolve(SB);return new Promise((res,rej)=
   const mk=()=>{SB=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:"range-sb",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,...(NATIVE?{flowType:"pkce"}:{})}});
     SB.auth.onAuthStateChange((ev,ses)=>{SBU=ses&&ses.user||null;if(ev==="PASSWORD_RECOVERY")setTimeout(()=>ACT.sbNewPw(),300)});res(SB)};
   if(window.supabase)return mk();const sc=document.createElement("script");sc.src=SB_JS;sc.onload=mk;sc.onerror=()=>rej(new Error("Couldn't reach the account service. Check your connection."));document.head.appendChild(sc)})}
-const sbData=()=>{const d={...S};delete d.sync;return d}; // the SugarWOD passphrase stays on this phone
+const sbData=()=>{const d={...S};delete d.sync;return d}; // device-only settings stay on this phone
 const hasData=o=>!!o&&((o.tests||[]).length||(o.sessions||[]).length||(o.training||[]).length||(o.myProtocols||[]).length);
 async function sbPush(){if(!SBU)return;const{error}=await SB.from("user_data").upsert({user_id:SBU.id,data:sbData(),updated_at:new Date().toISOString()});if(error)throw error;sbErr=""}
 function sbSave(){clearTimeout(sbTimer);sbTimer=setTimeout(()=>sbPush().catch(e=>{sbErr="Couldn't save to your account. It will retry on the next change."}),2000)}
 function sbAdopt(remote){const keep=S.settings,sync=S.sync;wipeMine(true);S=Object.assign(JSON.parse(S_FRESH),remote);S.settings=Object.assign({},keep,remote.settings||{});if(sync)S.sync=sync;S._owner=SBU.id;normS();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 // the lists every screen expects, for a fresh or adopted state
-function normS(){if(!Array.isArray(S.training))S.training=[];S.moves={};S.myEx=S.myEx||[];S.myProtocols=S.myProtocols||[];S.tests=S.tests||[];S.sessions=S.sessions||[];S.myEx.forEach(regMyEx)}
+function normS(){S.training=[];delete S.sync;S.moves={};S.myEx=S.myEx||[];S.myProtocols=S.myProtocols||[];S.tests=S.tests||[];S.sessions=S.sessions||[];S.myEx.forEach(regMyEx)}
 // in-memory traces of the person who was here: their own exercises in the library, an open test, player or editor
 function wipeMine(libOnly){for(let i=LIB.length-1;i>=0;i--)if(LIB[i].custom){delete LIBI[LIB[i].id];LIB.splice(i,1)}if(libOnly)return;if(T){T=null;$("#layer").innerHTML="";document.body.style.overflow=""}TDEMO=null;W=null;RB=null;ED=null;CX=null;TS=null;TR=null;P_LAST=null;RETEST=null;if(P)closePlayer()}
 // signing out or deleting the account: this phone forgets that person (their tests, sessions, workouts, Rebuild, routines,
-// SugarWOD link and backup settings) and keeps only how the device is set up (sound, voice, Easy Mode, 3D figures)
+// backup settings) and keeps only how the device is set up (sound, voice, Easy Mode, 3D figures)
 function wipeLocal(){const keep=S.settings,seeded=S.seeded;clearTimeout(sbTimer);clearTimeout(bkTimer);wipeMine();S=JSON.parse(S_FRESH);S.settings=Object.assign({},keep);if(seeded)S.seeded=seeded;normS();
   BK=null;try{localStorage.setItem(KEY,JSON.stringify(S));["range-backup-cfg","range-errors"].forEach(k=>localStorage.removeItem(k))}catch(e){}}
-// the SugarWOD passphrase survives signing out, on this phone only and only for the same account: it is parked in device-local
+// the old sync passphrase survives signing out, on this phone only and only for the same account: it is parked in device-local
 // storage under the account id (never uploaded), handed back when that account signs in again here, and dropped when another
 // account signs in or the account is deleted
 const SYNC_STASH="range-sync-stash";
 function syncKeyStash(uid){try{const k=(S.sync||{}).key;if(uid&&k)localStorage.setItem(SYNC_STASH,JSON.stringify({uid,key:k}));else localStorage.removeItem(SYNC_STASH)}catch(e){}}
 function syncKeyDrop(){try{localStorage.removeItem(SYNC_STASH)}catch(e){}}
 function syncKeyRestore(uid){return;let st=null;try{st=JSON.parse(localStorage.getItem(SYNC_STASH)||"null")}catch(e){}if(!st)return;syncKeyDrop();
-  if(!uid||st.uid!==uid||!st.key||(S.sync||{}).key)return;S.sync={...(S.sync||{}),key:st.key,checked:0};save();autoSync(true).catch(()=>{})}
+  if(!uid||st.uid!==uid||!st.key||(S.sync||{}).key)return;S.sync={...(S.sync||{}),key:st.key,checked:0};save()}
 // once anyone has signed in on this phone, data without an owner is never handed to a later account
 const DEV_CLAIMED="range-device-claimed",devClaimed=()=>{try{return!!localStorage.getItem(DEV_CLAIMED)}catch(e){return false}};
 // bring this phone and the account together after signing in
@@ -5483,7 +5107,7 @@ ACT.sbDelGo=async()=>{const{error}=await SB.rpc("delete_my_account");if(error){$
 const NOGATE=/[?&#]nogate\b/.test(location.search+location.hash);
 let GATE=null,SB_OFFLINE=false,GATE_SKIPPED=false,gateReady=false,TOUR=null;
 const sbNet=e=>!!e&&(e.name==="AuthRetryableFetchError"||/failed to fetch|network|load failed|timeout|offline|reach the account service|fetch/i.test(String(e.message||e)));
-// real Range use on this phone (not the preloaded SugarWOD rows): set up before, so no first-run questions
+// real Range use on this phone (not preloaded example rows): set up before, so no first-run questions
 const usedRange=o=>!!o&&(!!o.scores||(o.tests||[]).length>0||(o.sessions||[]).length>0||(o.myProtocols||[]).length>0||!!o.rehab);
 const lastEmail=()=>{try{return localStorage.getItem("range-last-email")||""}catch(e){return""}};
 const RANGE_MARK=`<svg viewBox="0 0 200 200" class="gmark" aria-hidden="true"><path d="M41.1 134A68 68 0 1 1 158.9 134" fill="none" stroke="#28303A" stroke-width="15" stroke-linecap="round"/><path d="M41.1 134A68 68 0 1 1 158.9 66" fill="none" stroke="var(--accent)" stroke-width="15" stroke-linecap="round"/><circle cx="158.9" cy="66" r="14" fill="var(--ink)"/><g transform="translate(28 35.2) scale(.72)"><path d="M100 70V118L130 120L132 158M100 118L76 140L52 152M100 76L116 52L124 30" fill="none" stroke="var(--ink)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="96" cy="52" r="13" fill="var(--ink)"/></g></svg>`;
@@ -5501,7 +5125,7 @@ function gateDraw(keep){const g=gateHost(),G=GATE;
     <div class="bottomcta"><button class="btn" data-act="gateConfirmed">I've Confirmed, Sign Me In</button><button class="btn sec" data-act="gateResend">Send the Email Again</button>
      <button class="link muted" style="justify-self:center;padding:4px 12px" data-act="gateMode" data-m="up">Use a Different Email</button></div></div>`;return}
   const up=G.m==="up",off=G.net||navigator.onLine===false;
-  g.innerHTML=`<div class="inner gate"><div class="ghero">${RANGE_MARK}<div class="gword">Range<b>.</b></div><p class="gtag">Warm-ups and recovery built from the workout you're actually doing.</p></div>
+  g.innerHTML=`<div class="inner gate"><div class="ghero">${RANGE_MARK}<div class="gword">Range<b>.</b></div><p class="gtag">Know your mobility score. Fix it in 10 minutes a day.</p></div>
    <form id="sbF" class="stack" style="align-content:start;gap:12px" onsubmit="return false" novalidate>
     <div class="oauth"><button type="button" class="obtn apple" data-act="sbOAuth" data-p="apple"><svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>Continue with Apple</button>
      <button type="button" class="obtn google" data-act="sbOAuth" data-p="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</button></div>
@@ -5588,13 +5212,10 @@ ACT.sbOut=async()=>{clearTimeout(sbTimer);let saved=true;try{await sbPush()}catc
 
 /* ---- first run: sports, equipment, then the test or an example profile ---- */
 // setup progress is kept as you go (a reload comes back to the same step with your picks)
-// the programs the gym posts (from the workout feed once it has loaded, else the ones it carries today, biggest first)
-const OB_TRACKS=["RX-Club","WOD","FBB + GYMNASTICS","Light & Fit"];
-const obTracks=()=>{const t=(S.sync&&S.sync.tracks)||[];return t.length?t:OB_TRACKS};
-// the steps of first run: a CrossFit athlete also picks the program they follow
-const obSteps=o=>["sports",...(o.sports.includes("crossfit")?["program"]:[]),"equip","test"];
+// the steps of first run
+const obSteps=o=>["sports","equip","test"];
 function obStart(){GATE=GATE||{};GATE.step="ob";const d=S.obDraft;GATE.ob=d&&typeof d.i==="number"?{i:d.i,sports:(d.sports||[]).filter(k=>SPI[k]),equip:(d.equip||[]).filter(k=>EQUIP.some(e=>e.k===k)),track:d.track||null,setS:!!d.setS,setE:!!d.setE}:{i:0,sports:[],equip:[],track:null,setS:false,setE:false};
-  GATE.ob.i=Math.min(obSteps(GATE.ob).length-1,GATE.ob.i);if(!S.sync||!S.sync.tracks)autoSync(true).then(()=>{if(GATE&&GATE.ob&&obSteps(GATE.ob)[GATE.ob.i]==="program")obDraw()}).catch(()=>{});obDraw()}
+  GATE.ob.i=Math.min(obSteps(GATE.ob).length-1,GATE.ob.i);obDraw()}
 const obKeep=()=>{S.obDraft={...GATE.ob};save()};
 function obDraw(){const g=gateHost(),o=GATE.ob,i=o.i,steps=obSteps(o),step=steps[i],n=steps.length;
   const head=`<div><div class="hdr" style="grid-template-columns:64px 1fr 64px"><button data-act="obBack" aria-label="Back" ${i?"":`style="visibility:hidden"`}>${ic("back")}</button><div class="brand">Range<b>.</b></div><button class="link muted" style="justify-self:end;padding:8px 0" data-act="obSkip">Skip</button></div>
@@ -5604,13 +5225,6 @@ function obDraw(){const g=gateHost(),o=GATE.ob,i=o.i,steps=obSteps(o),step=steps
      <p class="muted" style="margin:0">Pick all that apply. Warm-ups and daily sessions lean toward what your sports need.</p>
      <div class="obgrid">${SPORTS.map(s=>`<button class="opt ${o.sports.includes(s.k)?"on":""}" data-act="obSport" data-s="${s.k}" aria-pressed="${o.sports.includes(s.k)}"><span>${s.n}</span><span class="tick">${ic("check")}</span></button>`).join("")}</div></div>`;
     cta=`<button class="btn" data-act="obNext" ${o.sports.length?"":"disabled"}>Continue</button>`}
-  else if(step==="program"){const tr=obTracks();
-    body=`<div class="stack" style="align-content:start;gap:12px"><span class="eyebrow">Step ${i+1} of ${n} · Your program</span><h1>Which Program Do You Follow?</h1>
-     <p class="muted" style="margin:0">Range reads your gym's workouts on SugarWOD, so every warm-up and cool-down fits today's session.</p>
-     <div class="stack" style="gap:10px">${tr.map((t,k)=>`<button class="opt ${o.track===t?"on":""}" data-act="obTrack" data-t="${esc(t)}" aria-pressed="${o.track===t}"><span>${esc(t)}${k===0?` <small class="muted" style="font-weight:600">· Most popular</small>`:""}</span><span class="radio" style="${o.track===t?"":"border-width:2px;border-color:var(--muted)"}"></span></button>`).join("")}
-      <button class="opt ${o.track==="none"?"on":""}" data-act="obTrack" data-t="none" aria-pressed="${o.track==="none"}"><span>Not Sure Yet</span><span class="radio" style="${o.track==="none"?"":"border-width:2px;border-color:var(--muted)"}"></span></button></div>
-     <p class="muted" style="margin:0;font-size:calc(13px * var(--ts))">You can switch any time in Profile.</p></div>`;
-    cta=`<button class="btn" data-act="obNext" ${o.track?"":"disabled"}>Continue</button>`}
   else if(step==="equip"){body=`<div class="stack" style="align-content:start;gap:12px"><span class="eyebrow">Step ${i+1} of ${n} · Equipment</span><h1>What can you use?</h1>
      <p class="muted" style="margin:0">Tap what you have at home or at your gym. Sessions only use these, and the floor is always included.</p>
      <div class="chipset obeq">${EQUIP.map(e=>`<button class="chip ${o.equip.includes(e.k)?"on":""}" data-act="obEq" data-e="${e.k}" aria-pressed="${o.equip.includes(e.k)}">${ic(e.k)}${e.n}</button>`).join("")}</div></div>`;
@@ -5625,7 +5239,6 @@ ACT.obSport=(d,el)=>{const o=GATE.ob,k=o.sports.indexOf(d.s);if(k>=0)o.sports.sp
   // the step count changes with CrossFit (it adds the program step)
   const n=obSteps(o).length,eb=document.querySelector("#gate .eyebrow");if(eb)eb.textContent=`Step 1 of ${n} · Your sports`;const tp=document.querySelector("#gate .tprog");if(tp)tp.innerHTML=obSteps(o).map((_,k)=>`<i class="${k<=o.i?"on":""}"></i>`).join("")};
 ACT.obEq=(d,el)=>{const o=GATE.ob,k=o.equip.indexOf(d.e);if(k>=0)o.equip.splice(k,1);else o.equip.push(d.e);const on=o.equip.includes(d.e);el.classList.toggle("on",on);el.setAttribute("aria-pressed",on);$("[data-act=obNext]").textContent=o.equip.length?"Continue":"Continue with No Equipment";obKeep()};
-ACT.obTrack=d=>{GATE.ob.track=d.t;obKeep();obDraw()};
 ACT.obNext=()=>{const o=GATE.ob,st=obSteps(o)[o.i];if(st==="sports")o.setS=true;if(st==="equip")o.setE=true;o.i++;obKeep();obDraw()};
 ACT.obBack=()=>{const o=GATE.ob;if(o.i>0){o.i--;obKeep();obDraw()}};
 // skipping a step keeps what's there now (CrossFit and every piece of equipment); you can change both in Profile
@@ -5633,8 +5246,6 @@ ACT.obSkip=()=>{const o=GATE.ob;if(o.i<obSteps(o).length-1){o.i++;obKeep();obDra
 ACT.obDone=d=>{const o=GATE.ob;
   if(o.setS&&o.sports.length)S.sports=SPORTS.map(s=>s.k).filter(k=>o.sports.includes(k));
   if(o.setE)S.equip=EQUIP.map(e=>e.k).filter(k=>o.equip.includes(k));
-  // the program they follow: workouts of any other track go, and the feed is read again for this one
-  if(o.track&&o.track!=="none"&&S.sports.includes("crossfit")){const ch=(S.sync||{}).track!==o.track;S.sync={...(S.sync||{}),track:o.track,checked:0};if(ch)S.training=S.training.filter(w=>w.source!=="sugarwod-public");setTimeout(()=>autoSync(true).then(()=>render()).catch(()=>{}),50)}
   // the tour is owed until it has been seen (kept in your data, so it still starts after a reload or on another phone)
   S._eqBall=1;S._eqBar=1;S.onboarded=true;delete S.obDraft;if(!S.tourDone)S.tourPending=true;
   if(d.t==="1")S.testDraft={i:0,ans:{},at:Date.now()};save();if(SBU)sbPush().catch(()=>{});
@@ -5654,8 +5265,7 @@ const TOUR_STEPS=[
  {tab:"home",el:()=>tq("#car .pcard:not(.clone)"),t:"Pick a Session",d:"Swipe the cards. <b>Activate</b> warms you up before training, <b>Recover</b> cools you down after, <b>Daily</b> is for rest days, and <b>Library</b> has every exercise. Tap a card to start."},
  {tab:"home",el:()=>tq("[data-tour=test]")||tq("[data-tour=streak]"),t:()=>S.scores?"Your Streak":"Start Here",d:()=>S.scores?"Days in a row with a session. Tap it to see your mobility score.":"Take the 10-minute mobility test. Every check shows you how to do it, and afterwards each session focuses on your weak spots."},
  {tab:"home",el:()=>tq("#tabbar [data-t=rebuild]"),t:"Sore Somewhere?",d:"Rebuild turns pain into a step-by-step rehab plan: a quick safety check, a few tests, then phases that move on when your pain allows."},
- {tab:"home",el:()=>tq("#tabbar [data-t=profile]"),t:"Your Profile",d:()=>"Your mobility score, sports and equipment. Sessions only use the gear you switch on there."+((S.sync||{}).track?"":" You can replay this tour from Settings.")},
- {tab:"profile",pane:"dash",el:()=>tq("[data-tour=program]"),t:"Change Your Program",d:()=>`You're following <b>${esc((S.sync||{}).track||"")}</b>. Tap it to switch to another program, like ${esc(((S.sync||{}).tracks||OB_TRACKS).filter(t=>t!==(S.sync||{}).track).slice(0,2).join(" or "))}. Activate and Recover follow the one you pick. You can replay this tour from Settings.`},
+ {tab:"home",el:()=>tq("#tabbar [data-t=profile]"),t:"Your Profile",d:()=>"Your mobility score, sports and equipment. Sessions only use the gear you switch on there."+" You can replay this tour from Settings."},
 ];
 const tval=v=>typeof v==="function"?v():v;
 const tvis=e=>!!e&&e.getClientRects().length>0;

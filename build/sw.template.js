@@ -17,8 +17,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
   if (url.origin !== location.origin && !isFont) return;
-  if (url.pathname.endsWith(".enc")) return; // the SugarWOD sync file always comes from the network
-  if (url.pathname.endsWith("/wod.json")) return; // the workout feed always comes from the network
+  if (url.pathname.endsWith(".enc")) return; // the encrypted backup always comes from the network
   if (url.pathname.startsWith("/api/")) return; // account data is never cached (it is per person and changes)
   // Network first for the page (so updates arrive), cache first for everything else.
   if (req.mode === "navigate") {
@@ -34,22 +33,4 @@ self.addEventListener("fetch", (e) => {
       return res;
     })),
   );
-});
-
-// Push from the scheduled SugarWOD sync: "Scores in, time to recover". Tapping it opens Recover for that session.
-self.addEventListener("push", (e) => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Range", {
-    body: d.body || "", tag: d.tag || "range", icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" },
-  }));
-});
-self.addEventListener("notificationclick", (e) => {
-  e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
-    const w = wins.find((c) => c.url.startsWith(self.registration.scope));
-    if (w) return w.focus().then(() => w.postMessage({ type: "open", url }));
-    return self.clients.openWindow(url);
-  }));
 });

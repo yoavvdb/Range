@@ -4,7 +4,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { hashPassword, checkPassword, burnPasswordTime, newToken, tokenHash, newId } from "./security.js";
-import { CONNECTORS, listProviders } from "./connectors/index.js";
 
 const SESSION_DAYS = 30;
 const COOKIE = "range_session";
@@ -14,7 +13,7 @@ const USERNAME = /^[a-z0-9][a-z0-9._-]{2,29}$/; // people sign in with a usernam
 
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
-export function createApp({ db, vault, syncer, push, siteDir, secureCookies = true }) {
+export function createApp({ db, siteDir, secureCookies = true }) {
   // simple fixed-window limits, per key (ip or email)
   const hits = new Map();
   const limit = (key, max, windowMs) => {
@@ -55,24 +54,8 @@ export function createApp({ db, vault, syncer, push, siteDir, secureCookies = tr
   }
   const need = (req) => { const u = currentUser(req); if (!u) throw new HttpError(401, "Sign in first."); return u; };
 
-  const publicConn = (c) => ({
-    id: c.id, provider: c.provider, name: CONNECTORS[c.provider]?.name || c.provider, label: c.label, status: c.status, error: c.error,
-    info: c.info ? JSON.parse(c.info) : null, lastSync: c.last_sync, options: c.options ? JSON.parse(c.options) : {}, created: c.created,
-  });
-  function splitFields(connector, fields) {
-    const secret = {}, options = {};
-    for (const f of connector.fields) {
-      const v = typeof fields?.[f.key] === "string" ? fields[f.key].trim() : "";
-      if (f.required && !v) throw new HttpError(400, `${f.label} is required.`);
-      if (v.length > 500) throw new HttpError(400, `${f.label} is too long.`);
-      if (v) (f.option ? options : secret)[f.key] = v;
-    }
-    return { secret, options };
-  }
-
   const routes = {
     "GET /api/health": () => ({ ok: true }),
-    "GET /api/providers": () => ({ providers: listProviders() }),
 
     "POST /api/auth/signup": async (req, res) => {
       limit("signup:" + ip(req), 10, 60 * 60e3);
@@ -107,7 +90,7 @@ export function createApp({ db, vault, syncer, push, siteDir, secureCookies = tr
       const { password } = await readJson(req);
       const row = db.prepare("SELECT pw FROM users WHERE id = ?").get(u.id);
       if (!checkPassword(String(password || ""), row.pw)) throw new HttpError(401, "Wrong password.");
-      db.prepare("DELETE FROM users WHERE id = ?").run(u.id); // cascades: sessions, connections (and their logins), workouts, app data, push
+      db.prepare("DELETE FROM users WHERE id = ?").run(u.id); // cascades: sessions and app data
       return [200, { ok: true }, { "set-cookie": clearSession(req) }];
     },
 
@@ -125,78 +108,9 @@ export function createApp({ db, vault, syncer, push, siteDir, secureCookies = tr
       db.prepare("INSERT INTO app_state (user_id, data, updated) VALUES (?,?,?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data, updated = excluded.updated").run(u.id, JSON.stringify(data), now);
       return { updated: now };
     },
-
-    "GET /api/connections": (req) => {
-      const u = need(req);
-      return { connections: db.prepare("SELECT * FROM connections WHERE user_id = ? ORDER BY created").all(u.id).map(publicConn) };
-    },
-    "POST /api/connections": async (req) => {
-      const u = need(req);
-      limit("connect:" + u.id, 10, 60 * 60e3);
-      const { provider, fields } = await readJson(req);
-      const c = CONNECTORS[provider];
-      if (!c || !c.available) throw new HttpError(400, "Range can't connect to that platform yet.");
-      if (db.prepare("SELECT COUNT(*) n FROM connections WHERE user_id = ?").get(u.id).n >= 5) throw new HttpError(400, "You can connect up to 5 accounts.");
-      const { secret, options } = splitFields(c, fields);
-      const id = newId("c");
-      db.prepare("INSERT INTO connections (id, user_id, provider, label, secret, options, status, next_sync, created) VALUES (?,?,?,?,?,?, 'pending', ?, ?)")
-        .run(id, u.id, provider, secret.email || c.name, vault.seal(secret, `${u.id}:${id}`), JSON.stringify(options), Number.MAX_SAFE_INTEGER, Date.now());
-      // check it works straight away; a rejected login isn't kept at all
-      const r = await syncer.syncNow(id);
-      if (!r.ok && r.auth) { db.prepare("DELETE FROM connections WHERE id = ?").run(id); throw new HttpError(400, r.error); }
-      return [201, { connection: publicConn(db.prepare("SELECT * FROM connections WHERE id = ?").get(id)), result: r }];
-    },
   };
 
-  // routes with an id in the path
-  const owned = (u, id) => { const c = db.prepare("SELECT * FROM connections WHERE id = ? AND user_id = ?").get(id, u.id); if (!c) throw new HttpError(404, "Connection not found."); return c; };
-  const idRoutes = [
-    ["PATCH", /^\/api\/connections\/([\w-]+)$/, async (req, [id]) => { // new login details or options
-      const u = need(req), c = owned(u, id), con = CONNECTORS[c.provider];
-      limit("connect:" + u.id, 10, 60 * 60e3);
-      const { fields } = await readJson(req);
-      const { secret, options } = splitFields(con, fields);
-      db.prepare("UPDATE connections SET secret = ?, state = NULL, options = ?, label = ?, status = 'pending', error = NULL, fails = 0 WHERE id = ?")
-        .run(vault.seal(secret, `${u.id}:${id}`), JSON.stringify(options), secret.email || c.label, id);
-      const r = await syncer.syncNow(id);
-      return { connection: publicConn(owned(u, id)), result: r };
-    }],
-    ["DELETE", /^\/api\/connections\/([\w-]+)$/, (req, [id]) => {
-      const u = need(req); owned(u, id);
-      db.prepare("DELETE FROM connections WHERE id = ?").run(id); // removes the stored login and its workouts
-      return { ok: true };
-    }],
-    ["POST", /^\/api\/connections\/([\w-]+)\/sync$/, async (req, [id]) => {
-      const u = need(req), c = owned(u, id);
-      limit("syncnow:" + id, 1, 2 * 60e3);
-      if (c.status === "auth_failed") throw new HttpError(400, "The login was rejected. Update the login details first.");
-      return { result: await syncer.syncNow(id), connection: publicConn(owned(u, id)) };
-    }],
-  ];
-
-  Object.assign(routes, {
-    "GET /api/workouts": (req) => {
-      const u = need(req);
-      const rows = db.prepare(`SELECT w.date, w.title, w.text, w.result, w.logged_at, w.source, c.provider FROM workouts w JOIN connections c ON c.id = w.conn_id
-        WHERE w.user_id = ? AND w.date >= ? ORDER BY w.date`).all(u.id, new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10));
-      const last = db.prepare("SELECT MAX(last_sync) t FROM connections WHERE user_id = ?").get(u.id).t;
-      return { syncedAt: last ? new Date(last).toISOString() : null, workouts: rows.map((r) => ({ date: r.date, title: r.title, text: r.text, result: r.result || "", loggedAt: r.logged_at, source: r.source, provider: r.provider })) };
-    },
-    "GET /api/push/key": () => ({ key: push.publicKey }),
-    "POST /api/push/subscribe": async (req) => {
-      const u = need(req);
-      const { sub } = await readJson(req);
-      if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) throw new HttpError(400, "That isn't a push subscription.");
-      db.prepare("INSERT INTO push_subs (endpoint, user_id, sub) VALUES (?,?,?) ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, sub = excluded.sub").run(sub.endpoint, u.id, JSON.stringify(sub));
-      return { ok: true };
-    },
-    "DELETE /api/push/subscribe": async (req) => {
-      const u = need(req);
-      const { endpoint } = await readJson(req);
-      db.prepare("DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?").run(String(endpoint || ""), u.id);
-      return { ok: true };
-    },
-  });
+  const idRoutes = []; // [method, pattern, handler] for routes with an id in the path
 
   // the app: static files from site/, with the API address written into the page
   const root = path.resolve(siteDir);

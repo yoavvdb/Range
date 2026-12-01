@@ -11,7 +11,7 @@ primary_region = "fra"       # pick the region nearest your users
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "off"  # keep it running so hourly syncs happen
+  auto_stop_machines = "off"
   min_machines_running = 1
 
 [[mounts]]
@@ -19,5 +19,5 @@ primary_region = "fra"       # pick the region nearest your users
   destination = "/data"
 
 [[vm]]
-  memory = "1gb"              # headless Chromium needs some room
+  memory = "256mb"
   cpus = 1
