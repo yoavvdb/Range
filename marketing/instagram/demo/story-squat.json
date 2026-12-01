@@ -1,77 +1,15 @@
 {
- "hook": [
-  "8 HOURS AT A DESK.",
-  "THEN LEG DAY."
- ],
- "fail": {
-  "fig": "r_bwsquat",
-  "to": 0.55,
-  "zones": [
-   "hipflex",
-   "ankles"
-  ],
-  "pain": [
-   540,
-   1250
-  ],
-  "ouch": "STUCK HALFWAY",
-  "head": [
-   540,
-   760
-  ]
- },
- "test": {
-  "caption": [
-   "SO I TESTED",
-   "MY MOBILITY"
-  ],
-  "img": "../assets/app/test-squat.png"
- },
- "score": {
-  "img": "../assets/app/results.png",
-  "from": 56,
-  "label": "MY SCORE",
-  "weak": "ANKLES: 22"
- },
+ "dark": [1, 2],
+ "hook": ["YOUR SQUAT ISN'T WEAK.", "YOUR ANKLES ARE."],
+ "fail": {"fig": "r_bwsquat", "to": 0.55, "zones": ["ankles", "calves"], "pain": [560, 1330], "head": [540, 700], "pillY": 1460, "ouch": "STUCK HALFWAY"},
+ "test": {"caption": "WHICH ONE ARE YOU?", "img": "../assets/app/test-squat.png", "crop": [30, 1340, 1110, 770], "pick": 1634, "pickLabel": "HIM: NUMBER 2"},
+ "score": {"img": "../assets/app/results.png", "crop": [0, 690, 1170, 1140], "row": 1773, "from": 56, "label": "HIS SCORE", "weak": "ANKLES: 22/100"},
  "daysTitle": "10 MIN A DAY",
- "days": [
-  {
-   "day": 1,
-   "fig": "a4",
-   "name": "Squat ankle pry"
-  },
-  {
-   "day": 7,
-   "fig": "h3",
-   "name": "90/90 switches"
-  },
-  {
-   "day": 14,
-   "fig": "wgs",
-   "name": "World's greatest stretch"
-  }
- ],
- "win": {
-  "day": 21,
-  "fig": "r_bwsquat",
-  "from": 56,
-  "to": 78
- },
- "say": [
-  "Eight hours at a desk. Then... leg day.",
-  "So I tested my mobility.",
-  "Fifty-six. And my ankles? Twenty-two.",
-  "So: ten minutes a day.",
-  "Day twenty-one. Seventy-eight."
- ],
- "min": [
-  2.6,
-  1.8,
-  2.2,
-  3.2,
-  2.2
- ],
- "goal": 1000,
- "followers": 0,
- "speed": 1.08
+ "days": [{"day": 1, "fig": "a4", "name": "Squat ankle pry"}, {"day": 10, "fig": "d_ddcalf", "name": "Calf pedals"}],
+ "win": {"day": 21, "fig": "r_bwsquat", "from": 56, "to": 78},
+ "goal": 1000, "followers": 0, "counterMin": 100,
+ "say": ["Your squat isn't weak. Your ankles are.", "Which one are you?", "He scored fifty-six. His ankles? Twenty-two.", "So, ten minutes a day. On the ankles.", "Day twenty-one."],
+ "min": [2.0, 2.0, 2.8, 3.0, 3.0],
+ "speed": 1.08,
+ "music": "vlog-hiphop", "music_from": 0
 }

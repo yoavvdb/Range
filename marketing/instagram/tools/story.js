@@ -1,7 +1,6 @@
-// "Story" Reel: the Range character hits a problem, tests, trains, improves. 1080x1920, 30 fps, with sound.
+// "Story" Reel, video only (make_story.py adds voice and music). 1080x1920, 30 fps.
+// Layout keeps everything inside Instagram's safe area: y 220..1500.
 // node marketing/instagram/tools/story.js <app-url> <spec.json> <out.mp4>
-// spec: { hook, fail:{fig,to,zones,pain:[x,y]}, test:{caption,img}, score:{img,from,label,weak}, days:[{day,fig,name}],
-//         win:{day,fig,from,to}, seconds }
 const { chromium } = require(process.env.PW || "playwright");
 const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
 (async () => {
@@ -9,7 +8,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
   const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
   const base = path.dirname(path.resolve(specFile));
   const img = (f) => "data:image/png;base64," + fs.readFileSync(path.resolve(base, f)).toString("base64");
-  const FPS = 30, SECS = spec.seconds || 10, N = FPS * SECS;
+  const FPS = 30, SECS = spec.seconds || 12, N = Math.round(FPS * SECS);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "story-"));
   const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
@@ -27,69 +26,70 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
   for (let f = 0; f < N; f++) {
     const data = await p.evaluate(({ f, FPS, spec }) => {
       const c = window.__c, x = c.getContext("2d"), s = f / FPS, I = window.__I;
-      const BONE = "#EDE4D6", COAL = "#0D0B09", AMBER = "#F6B43A", RED = "#E5481A", GOOD = "#5BC27A", INKD = "#1B1206";
-      const cl = (v) => Math.min(1, Math.max(0, v)), ease = (v) => 1 - Math.pow(1 - cl(v), 3);
-      const T = spec.t; // scene start times
-      const scene = s < T[1] ? 0 : s < T[2] ? 1 : s < T[3] ? 2 : s < T[4] ? 3 : 4, ls = s - T[scene];
-      const txt = (t, y, size, col, w = 800) => { x.font = `${w} ${size}px Archivo`; x.fillStyle = col; x.textAlign = "center"; x.fillText(t, 540, y); };
-      const lines = (arr, y, size, col, gap) => arr.forEach((l, i) => txt(l, y + i * gap, size, col));
-      const fig = (key, t, zones, yaw, cx, cy, w, h) => { const fc = FIG3D.renderTo(key, t, { zones, sides: false, guide: false }, w, h, yaw); x.drawImage(fc, cx - w / 2, cy - h / 2, w, h); };
-      const phone = (im, cy, scale, a) => { const w = 620 * scale, h = w * im.height / im.width, X = 540 - w / 2, Y = cy - h / 2;
-        x.globalAlpha = a; x.fillStyle = "#000"; x.beginPath(); x.roundRect(X - 18, Y - 18, w + 36, h + 36, 64); x.fill();
-        x.save(); x.beginPath(); x.roundRect(X, Y, w, h, 48); x.clip(); x.drawImage(im, X, Y, w, h); x.restore(); x.globalAlpha = 1; };
-      const pill = (t, y, bg, fg, cx = 540) => { x.font = "800 46px Archivo"; const w = x.measureText(t).width + 60; x.fillStyle = bg; x.beginPath(); x.roundRect(cx - w / 2, y - 52, w, 72, 36); x.fill(); x.fillStyle = fg; x.textAlign = "center"; x.fillText(t, cx, y); };
-      const pop = (t0) => 0.85 + 0.15 * ease((ls - t0) / 0.25);
-      const dur = (T[scene + 1] ?? spec.seconds) - T[scene], zoom = 1 + 0.05 * cl(ls / dur);
-      const bg = scene === 1 || scene === 2 ? COAL : BONE; x.fillStyle = bg; x.fillRect(0, 0, 1080, 1920);
+      const BONE = "#EDE4D6", COAL = "#0D0B09", AMBER = "#F6B43A", RED = "#E5481A", GOOD = "#3FA862", MUTE = "#8A8072";
+      const cl = (v) => Math.min(1, Math.max(0, v)), ease = (v) => 1 - Math.pow(1 - cl(v), 3), io = (v) => { v = cl(v); return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+      const T = spec.t, scene = T.filter((t) => s >= t).length - 1, ls = s - T[scene], dur = (T[scene + 1] ?? spec.seconds) - T[scene];
+      const font = (w, px) => (x.font = `${w} ${px}px Archivo`);
+      const txt = (t, y, px, col, w = 800, a = 1) => { x.globalAlpha = a; font(w, px); while (x.measureText(t).width > 940 && px > 30) font(w, (px -= 2)); x.fillStyle = col; x.textAlign = "center"; x.fillText(t, 540, y); x.globalAlpha = 1; };
+      const lines = (arr, y, px, col, gap) => { font(800, px); const m = Math.max(...arr.map((l) => x.measureText(l).width)); const q = m > 940 ? 940 / m : 1; arr.forEach((l, i) => txt(l, y + i * gap * q, Math.floor(px * q), col)); };
+      const fig = (key, t, zones, yaw) => { const fc = FIG3D.renderTo(key, t, { zones, sides: false, guide: false }, 1040, 1040, yaw); x.drawImage(fc, 20, 440, 1040, 1040); };
+      const pill = (t, y, bg, fg, px = 46, cx = 540) => { font(800, px); const w = x.measureText(t).width + px * 1.3; x.fillStyle = bg; x.beginPath(); x.roundRect(cx - w / 2, y - px * 1.1, w, px * 1.55, px * 0.78); x.fill(); x.fillStyle = fg; x.textAlign = "center"; x.fillText(t, cx, y); };
+      const phone = (im, src, cx, cy, w, a = 1) => { const [sx, sy, sw, sh] = src, h = w * sh / sw, X = cx - w / 2, Y = cy - h / 2;
+        x.globalAlpha = a; x.fillStyle = "#000"; x.beginPath(); x.roundRect(X - 16, Y - 16, w + 32, h + 32, 56); x.fill();
+        x.save(); x.beginPath(); x.roundRect(X, Y, w, h, 42); x.clip(); x.drawImage(im, sx, sy, sw, sh, X, Y, w, h); x.restore(); x.globalAlpha = 1; return { X, Y, w, h, k: w / sw }; };
+      x.fillStyle = spec.dark.includes(scene) ? COAL : BONE; x.fillRect(0, 0, 1080, 1920);
+      const zoom = 1 + 0.04 * cl(ls / dur);
       x.save(); x.translate(540, 900); x.scale(zoom, zoom); x.translate(-540, -900);
 
-      if (scene === 0) { // the problem
-        lines(spec.hook, 330, 88, COAL, 96);
-        const F = spec.fail, down = ease(ls / 1.2) * F.to, stuck = ls > 1.2;
-        const shake = stuck ? Math.sin(ls * 70) * 0.04 : 0;
-        if (stuck) { const k = (ls - 1.2) * 2.2 % 1; [0, 0.5].forEach((o) => { const r = 60 + ((k + o) % 1) * 160; x.strokeStyle = `rgba(229,72,26,${1 - ((k + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.arc(F.pain[0], F.pain[1], r, 0, 7); x.stroke(); }); }
-        fig(F.fig, down, stuck ? F.zones : [], 0.35 + shake, 540, 1000, 900, 900);
-        if (stuck) {
-          const drop = (dx, dy, ph) => { const k = ((ls - 1.2) * 0.9 + ph) % 1, X = F.head[0] + dx, Y = F.head[1] + dy + k * 90;
-            x.globalAlpha = 1 - k; x.fillStyle = "#5AB4F0"; x.beginPath(); x.moveTo(X, Y - 26); x.quadraticCurveTo(X + 18, Y, X, Y + 12); x.quadraticCurveTo(X - 18, Y, X, Y - 26); x.fill(); x.globalAlpha = 1; };
-          drop(95, -20, 0); drop(130, 25, 0.45); drop(-105, 10, 0.75);
-          x.strokeStyle = RED; x.lineWidth = 12; x.lineCap = "round"; const jx = F.pain[0] + 150, jy = F.pain[1] - 120, j = Math.sin(ls * 30) * 4;
-          [[0, 0, 40, -30], [10, 30, 60, 10], [0, 60, 45, 70]].forEach(([a1, b1, a2, b2]) => { x.beginPath(); x.moveTo(jx + a1 + j, jy + b1); x.lineTo(jx + a2 + j, jy + b2); x.stroke(); });
+      if (scene === 0) { // already stuck in the first frame
+        const F = spec.fail;
+        lines(spec.hook, 330, 84, COAL, 92);
+        const shake = Math.sin(s * 70) * 0.035, k = (s * 2.2) % 1;
+        [0, 0.5].forEach((o) => { const r = 60 + ((k + o) % 1) * 170; x.strokeStyle = `rgba(229,72,26,${1 - ((k + o) % 1)})`; x.lineWidth = 11; x.beginPath(); x.arc(F.pain[0], F.pain[1], r, 0, 7); x.stroke(); });
+        fig(F.fig, F.to + Math.sin(s * 9) * 0.01, F.zones, 0.35 + shake);
+        const drop = (dx, dy, ph) => { const q = (s * 0.9 + ph) % 1, X = F.head[0] + dx, Y = F.head[1] + dy + q * 90;
+          x.globalAlpha = 1 - q; x.fillStyle = "#5AB4F0"; x.beginPath(); x.moveTo(X, Y - 28); x.quadraticCurveTo(X + 20, Y, X, Y + 13); x.quadraticCurveTo(X - 20, Y, X, Y - 28); x.fill(); x.globalAlpha = 1; };
+        drop(105, -20, 0); drop(140, 30, 0.45); drop(-115, 10, 0.75);
+        if (s > 0.3) { const sc = 0.8 + 0.2 * ease((s - 0.3) / 0.2); x.save(); x.translate(540, F.pillY); x.rotate(-0.05); x.scale(sc, sc); pill(F.ouch, 0, RED, "#fff", 50, 0); x.restore(); }
+      } else if (scene === 1) { // the app's own 4-level check, zoomed so the options read on a phone
+        txt(spec.test.caption, 300, 76, BONE);
+        const Z = io((ls - 0.45) / 0.5), full = [0, 0, 1170, 2532], opt = spec.test.crop;
+        const src = full.map((v, i) => v + (opt[i] - v) * Z), w = 600 + (980 - 600) * Z;
+        const P = phone(I.test, src, 540, 960, w, ease(ls / 0.25));
+        if (ls > 1.05) {
+          const oy = P.Y + (spec.test.pick - src[1]) * P.k, hh = 168 * P.k, a = ease((ls - 1.05) / 0.2);
+          x.globalAlpha = a; x.strokeStyle = RED; x.lineWidth = 9; x.beginPath(); x.roundRect(P.X + 8, oy - hh / 2, P.w - 16, hh, 26); x.stroke();
+          x.globalAlpha = 1; x.save(); x.globalAlpha = a; pill(spec.test.pickLabel, P.Y + P.h + 110, RED, "#fff", 46); x.restore();
         }
-        if (stuck) { x.save(); x.translate(540, 1470); x.rotate(-0.05); pill(F.ouch, 0, RED, "#fff", 0); x.restore(); }
-      } else if (scene === 1) { // the test
-        lines(spec.test.caption, 260, 76, BONE, 86);
-        const a = ease(ls / 0.35); phone(I.test, 1010 + (1 - a) * 300 + Math.sin(ls * 2.2) * 10, 0.86, a);
-      } else if (scene === 2) { // the score
-        txt(spec.score.label, 250, 70, BONE);
-        phone(I.score, 1020, 0.84, 1);
+      } else if (scene === 2) { // his score
+        txt(spec.score.label, 290, 64, BONE);
         const n = Math.round(spec.score.from * ease(ls / 0.7));
-        x.save(); x.translate(540, 700); x.scale(pop(0), pop(0)); x.fillStyle = COAL; x.beginPath(); x.roundRect(-340, -200, 680, 330, 40); x.fill();
-        x.font = "800 220px Archivo"; x.fillStyle = AMBER; x.textAlign = "center"; x.fillText(String(n), 0, 50); x.restore();
-        if (ls > 0.8) { x.globalAlpha = ease((ls - 0.8) / 0.25); pill(spec.score.weak, 1520, RED, "#fff"); x.globalAlpha = 1; }
-      } else if (scene === 3) { // the program, day by day
-        txt(spec.daysTitle, 300, 92, COAL);
-        const per = (T[4] - T[3]) / spec.days.length, i = Math.min(spec.days.length - 1, Math.floor(ls / per)), d = spec.days[i], dl = ls - i * per;
-        pill(`DAY ${d.day}`, 460, COAL, AMBER);
-        fig(d.fig, 0.5 - 0.5 * Math.cos(dl / per * Math.PI * 2), [], 0.4, 540, 1000, 900, 900);
-        txt(d.name, 1490, 52, COAL, 700);
-      } else { // the win
-        const W = spec.win; pill(`DAY ${W.day}`, 300, GOOD, INKD);
-        fig(W.fig, ease(ls / 0.9), [], 0.35, 540, 880, 820, 820);
-        const v = Math.round(W.from + (W.to - W.from) * ease((ls - 0.4) / 0.8));
-        x.font = "800 120px Archivo"; x.textAlign = "center"; x.fillStyle = COAL; x.fillText(`${W.from} → `, 450, 1340); x.fillStyle = GOOD; x.fillText(String(v), 760, 1340);
-        // the launch counter: the app is released at the follower goal
-        const G = spec.goal || 1000, F0 = Math.min(G, spec.followers || 0), fa = ease((ls - 0.9) / 0.5);
-        x.globalAlpha = fa; x.font = "800 40px Archivo"; x.fillStyle = COAL; x.fillText(`APP DROPS AT ${G.toLocaleString("en-US")} FOLLOWERS`, 540, 1440);
-        x.fillStyle = "rgba(13,11,9,.12)"; x.beginPath(); x.roundRect(140, 1468, 800, 34, 17); x.fill();
-        x.fillStyle = AMBER; x.beginPath(); x.roundRect(140, 1468, Math.max(34, 800 * (F0 / G) * fa), 34, 17); x.fill();
-        x.font = "800 30px Archivo"; x.fillStyle = COAL; x.fillText(`${Math.round(F0 * fa).toLocaleString("en-US")} / ${G.toLocaleString("en-US")}`, 540, 1548);
-        x.globalAlpha = 1;
+        font(800, 210); x.fillStyle = AMBER; x.textAlign = "right"; x.fillText(String(n), 640, 530); font(800, 84); x.fillStyle = MUTE; x.textAlign = "left"; x.fillText("/100", 652, 530);
+        const P = phone(I.score, spec.score.crop, 540, 1080, 640, ease(ls / 0.25));
+        if (ls > 0.8) { const a = ease((ls - 0.8) / 0.2), ry = P.Y + (spec.score.row - spec.score.crop[1]) * P.k;
+          x.globalAlpha = a; x.strokeStyle = RED; x.lineWidth = 8; x.beginPath(); x.roundRect(P.X + 6, ry - 34, P.w - 12, 68, 18); x.stroke(); x.globalAlpha = 1;
+          x.save(); x.globalAlpha = a; pill(spec.score.weak, 680, RED, "#fff", 48); x.restore(); }
+      } else if (scene === 3) { // ten minutes a day
+        txt(spec.daysTitle, 300, 88, COAL);
+        const per = dur / spec.days.length, i = Math.min(spec.days.length - 1, Math.floor(ls / per)), d = spec.days[i], dl = ls - i * per;
+        pill(`DAY ${d.day}`, 440, COAL, AMBER);
+        fig(d.fig, 0.5 - 0.5 * Math.cos(dl / per * Math.PI * 2), [], 0.4);
+        txt(d.name, 1440, 56, COAL, 700);
+      } else { // day 21, same framing as the first frame so the loop runs on
+        const W = spec.win;
+        pill(`DAY ${W.day}`, 300, GOOD, "#fff");
+        const v = Math.round(W.from + (W.to - W.from) * ease((ls - 0.5) / 0.8));
+        font(800, 110); x.textAlign = "right"; x.fillStyle = COAL; x.fillText(`${W.from} →`, 590, 470); x.textAlign = "left"; x.fillStyle = GOOD; x.fillText(String(v), 620, 470);
+        fig(W.fig, io(Math.min(1, ls / 1.1)), [], 0.35);
+        const fa = ease((ls - 1.0) / 0.4), G = spec.goal || 1000, F0 = spec.followers || 0;
+        txt(`APP DROPS AT ${G.toLocaleString("en-US")} FOLLOWERS`, 1420, 52, COAL, 800, fa);
+        if (F0 >= (spec.counterMin ?? 100)) { x.globalAlpha = fa; x.fillStyle = "rgba(13,11,9,.12)"; x.beginPath(); x.roundRect(240, 1446, 600, 22, 11); x.fill();
+          x.fillStyle = AMBER; x.beginPath(); x.roundRect(240, 1446, 600 * Math.min(1, F0 / G), 22, 11); x.fill(); x.globalAlpha = 1; }
+        txt(spec.disclaimer || "Illustration. Results vary.", 1494, 30, COAL, 600, 0.7 * fa);
       }
       x.restore();
-      // a quick white flash on each cut
-      const cut = T.slice(1).map((t) => s - t).find((d) => d >= 0 && d < 0.1);
-      if (cut != null) { x.fillStyle = `rgba(255,255,255,${0.5 * (1 - cut / 0.1)})`; x.fillRect(0, 0, 1080, 1920); }
+      const cut = T.slice(1).map((t) => s - t).find((d) => d >= 0 && d < 0.08);
+      if (cut != null) { x.fillStyle = `rgba(255,255,255,${0.4 * (1 - cut / 0.08)})`; x.fillRect(0, 0, 1080, 1920); }
       return c.toDataURL("image/png").split(",")[1];
     }, { f, FPS, spec });
     fs.writeFileSync(path.join(dir, `f${String(f).padStart(4, "0")}.png`), Buffer.from(data, "base64"));

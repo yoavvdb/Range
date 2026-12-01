@@ -54,7 +54,16 @@ vo = vo / max(1e-9, np.max(np.abs(vo)))
 # duck the music under the voice (smoothed envelope)
 env = np.convolve(np.abs(vo), np.ones(int(SR * 0.15)) / (SR * 0.15), "same")
 env = np.clip(env / max(1e-9, env.max()) * 3, 0, 1)
-mus = music(secs, spec["sfx"]) * (1 - 0.7 * env) * 0.55
+if spec.get("music"):
+    # a CC0 track from assets/music, decoded by ffmpeg, plus the sound effects on top (no synth beat)
+    mp3 = os.path.join(os.path.dirname(__file__), "..", "assets", "music", spec["music"] + ".mp3")
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(spec.get("music_from", 0)), "-i", mp3, "-t", str(secs),
+                          "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    track = np.zeros(n); tr = np.frombuffer(raw, np.int16) / 32768.0; track[: len(tr)] = tr[:n]
+    fx = music(secs, {**spec["sfx"], "beat_from": secs + 1})
+    mus = (track / max(1e-9, np.abs(track).max()) * 0.8 + fx * 0.45) * (1 - 0.65 * env) * 0.6
+else:
+    mus = music(secs, spec["sfx"]) * (1 - 0.7 * env) * 0.55
 mix = mus + vo * 0.95
 mix = mix / max(1e-9, np.max(np.abs(mix))) * 0.92
 f = int(SR * 0.35); mix[-f:] *= np.linspace(1, 0, f)
