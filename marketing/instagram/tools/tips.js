@@ -61,7 +61,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
         x.strokeStyle = "#fff"; x.lineWidth = 14; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - 26, cy + 2); x.lineTo(cx - 6, cy + 24); x.lineTo(cx + 30, cy - 22); x.stroke(); x.globalAlpha = 1; }
       x.restore();
       // text on top, not zoomed
-      if (spec.tag) txt({ text: spec.tag, y: spec.tagY ?? 290, px: 44, w: 800, color: "mute" });
+      if (spec.tag && !sc.noTag) txt({ text: spec.tag, y: spec.tagY ?? 290, px: 44, w: 800, color: "mute" });
       (sc.texts || []).forEach((o) => txt(o, o.at ? ease((ls - o.at) / 0.15) : 1));
       (sh.texts || []).forEach((o) => txt(o, o.at ? ease((st - o.at) / 0.15) : 1));
       (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
