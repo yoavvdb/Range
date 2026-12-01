@@ -57,7 +57,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
         [[-1], [1]].forEach(([d]) => { const ang = 0.35, x0 = 540 + (sh.dx || 0) + d * 110, y0 = sh.arrowY ?? 1460, L = 150 * a, x1 = x0 + d * L * Math.cos(ang), y1 = y0 + L * Math.sin(ang) * 0.6;
           x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); const ux = d * Math.cos(ang), uy = Math.sin(ang) * 0.6, n = Math.hypot(ux, uy), px = ux / n, py = uy / n;
           x.beginPath(); x.moveTo(x1 + px * 24, y1 + py * 24); x.lineTo(x1 - py * 20 - px * 6, y1 + px * 20 - py * 6); x.lineTo(x1 + py * 20 - px * 6, y1 - px * 20 - py * 6); x.fill(); }); }
-      if (sh.check && st > 0.5) { const a = ease((st - 0.5) / 0.25), cx = 860, cy = 900; x.globalAlpha = a; x.fillStyle = COL.green; x.beginPath(); x.arc(cx, cy, 62, 0, 7); x.fill();
+      if (sh.check && st > 0.5) { const a = ease((st - 0.5) / 0.25), cx = 790, cy = 760; x.globalAlpha = a; x.fillStyle = COL.green; x.beginPath(); x.arc(cx, cy, 62, 0, 7); x.fill();
         x.strokeStyle = "#fff"; x.lineWidth = 14; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - 26, cy + 2); x.lineTo(cx - 6, cy + 24); x.lineTo(cx + 30, cy - 22); x.stroke(); x.globalAlpha = 1; }
       x.restore();
       // text on top, not zoomed
@@ -66,6 +66,8 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       (sh.texts || []).forEach((o) => txt(o, o.at ? ease((st - o.at) / 0.15) : 1));
       (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
       (sh.pills || []).forEach((o) => { const t0 = T[si] + (sh.from || 0) * dur + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
+      // an ask that stays on screen the whole Reel (most viewers never reach an end card)
+      if (spec.persist) pill(spec.persist, 1);
       const cut = T.slice(1).map((tt) => s - tt).find((d) => d >= 0 && d < 0.07);
       if (cut != null) { x.fillStyle = `rgba(255,255,255,${0.35 * (1 - cut / 0.07)})`; x.fillRect(0, 0, 1080, 1920); }
       return c.toDataURL("image/png").split(",")[1];

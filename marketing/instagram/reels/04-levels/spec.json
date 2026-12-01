@@ -1,0 +1,200 @@
+{
+ "poses": "../../assets/poses.js",
+ "music": "vlog-hiphop",
+ "speed": 1.15,
+ "end_hold": 0.3,
+ "tag": "DEEP SQUAT TEST",
+ "tagY": 290,
+ "persist": {
+  "text": "COMMENT YOUR LEVEL \ud83d\udc47",
+  "y": 1420,
+  "color": "coal",
+  "px": 52
+ },
+ "scenes": [
+  {
+   "say": "Squat for thirty seconds without your heels lifting. You probably can't.",
+   "min": 2.0,
+   "texts": [
+    {
+     "text": "SQUAT 30 SECONDS.",
+     "y": 430,
+     "px": 110,
+     "w": 900
+    },
+    {
+     "text": "HEELS DOWN?",
+     "y": 555,
+     "px": 110,
+     "w": 900,
+     "color": "red"
+    },
+    {
+     "text": "you probably can't",
+     "y": 645,
+     "px": 48,
+     "w": 700,
+     "color": "mute"
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_deepfwd",
+     "mode": "hold",
+     "yaw": 0.3,
+     "big": 1.35,
+     "feet": 1486
+    }
+   ]
+  },
+  {
+   "say": "One.",
+   "min": 1.3,
+   "pills": [
+    {
+     "text": "LEVEL 1",
+     "y": 450,
+     "color": "red",
+     "px": 96
+    }
+   ],
+   "texts": [
+    {
+     "text": "can't get below parallel",
+     "y": 590,
+     "px": 60,
+     "w": 700
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_parallel",
+     "mode": "hold",
+     "yaw": 0,
+     "big": 1.35,
+     "feet": 1486
+    }
+   ]
+  },
+  {
+   "say": "Two.",
+   "min": 1.3,
+   "pills": [
+    {
+     "text": "LEVEL 2",
+     "y": 450,
+     "color": "red",
+     "px": 96
+    }
+   ],
+   "texts": [
+    {
+     "text": "below parallel, heels lift",
+     "y": 590,
+     "px": 60,
+     "w": 700
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_heelsup",
+     "mode": "hold",
+     "yaw": 0,
+     "big": 1.35,
+     "feet": 1486,
+     "heelArrow": {
+      "x": 360,
+      "y": 1330
+     }
+    }
+   ]
+  },
+  {
+   "say": "Three.",
+   "min": 1.3,
+   "pills": [
+    {
+     "text": "LEVEL 3",
+     "y": 450,
+     "color": "amber",
+     "px": 96
+    }
+   ],
+   "texts": [
+    {
+     "text": "heels down, chest drops",
+     "y": 590,
+     "px": 60,
+     "w": 700
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_chestdrop",
+     "mode": "hold",
+     "yaw": 0,
+     "big": 1.35,
+     "feet": 1486
+    }
+   ]
+  },
+  {
+   "say": "Four.",
+   "min": 1.3,
+   "pills": [
+    {
+     "text": "LEVEL 4",
+     "y": 450,
+     "color": "green",
+     "px": 96
+    }
+   ],
+   "texts": [
+    {
+     "text": "heels down, chest tall",
+     "y": 590,
+     "px": 60,
+     "w": 700
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_deepfwd",
+     "mode": "hold",
+     "yaw": 0,
+     "big": 1.35,
+     "feet": 1486,
+     "check": true
+    }
+   ]
+  },
+  {
+   "say": "Which one are you?",
+   "min": 1.4,
+   "texts": [
+    {
+     "text": "BE HONEST.",
+     "y": 470,
+     "px": 130,
+     "w": 900
+    },
+    {
+     "text": "1, 2, 3 OR 4?",
+     "y": 620,
+     "px": 110,
+     "w": 900,
+     "color": "red"
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_deepfwd",
+     "mode": "hold",
+     "yaw": 0.3,
+     "big": 1.35,
+     "feet": 1486
+    }
+   ]
+  }
+ ]
+}

@@ -13,6 +13,21 @@ Other points from the research:
 - Trial Reels (shown only to non-followers) need about 1,000 followers. Use them from then on, 1–2 a week, never the same video twice. ([Buffer](https://buffer.com/resources/instagram-trial-reels/), [Publer](https://publer.com/blog/instagram-trial-reels-guide/))
 - Original content only. No reposts, no watermarks from other apps.
 
+## Lessons from our own numbers (day 1, Dec 1 2026)
+
+| Reel | Length | Views | Avg watch | 3 s hold | End hold | Likes/shares/saves/comments | Follows |
+|---|---|---|---|---|---|---|---|
+| #1 squat story | 14.5 s | 275 | 4 s (27%) | ~70% | ~10% | 2/1/2/0 | 0 |
+| #3 fail clip + fix | 24 s | 148 | 5 s (21%) | ~55% | ~0% | 1/0/1/0 | 0 |
+
+What it means:
+- **Hooks are fine, the middle loses people.** Nothing new happens for several seconds. Change something every 1–3 s (cut, pose, text, sound) and give a payoff every 4–7 s.
+- **The cut from a real clip to our animation drops viewers off a cliff** (#3: from ~35% to ~10% in 3 s), and reused clips get less reach under Instagram's 2026 originality rules. **No more outside clips.** Our own content only.
+- **End-card asks are never seen.** Put the comment ask on screen from the first frame (`persist` in the spec) and keep it there.
+- **Shorter wins for now:** 7–10 s, built to loop.
+
+Benchmarks to beat (third-party, rough): 3 s hold ≥ 50%, 15 s hold ≥ 16%, skip rate ≤ 30%.
+
 ## The Range formula
 
 Every Reel is something the viewer can **do right now** and **compare** with a friend. That is what makes people watch to the end (watch time), send it ("try this", "you're a 1") and comment their number.
@@ -34,6 +49,13 @@ Every Reel is something the viewer can **do right now** and **compare** with a f
 | Save-this carousel (5 moves) | Saves; keeps followers | 2 |
 
 Week 1 is tests only (ranked first), then the mix opens up.
+
+## How every Reel is made (owner's process)
+
+1. **Ideate with the creative director first.** Before any idea or script is written, brainstorm with the `creative-director` agent: share the latest numbers, the lessons above and the goal, and develop 3–5 ideas together. Pick one together.
+2. **Write the script with the creative director.** Score 3 hooks with the hook scorer (`instagram-agent-skill/skills/ig-reel/hookscore.py`, aim ≥ 70), time the beats, and agree on the on-screen text (≤ 6 words per card, inside the safe area: y 230–1440, right 230 px clear).
+3. **Build the render.**
+4. **Creative director reviews the render** and approves, or lists required fixes. Nothing is posted without its approval.
 
 ## Daily loop (every run)
 
