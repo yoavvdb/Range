@@ -11,13 +11,13 @@
    "texts": [
     {
      "text": "HEELS LIFT WHEN",
-     "y": 400,
+     "y": 430,
      "px": 112,
      "w": 900
     },
     {
      "text": "YOU SQUAT?",
-     "y": 520,
+     "y": 550,
      "px": 112,
      "w": 900
     }
@@ -25,10 +25,10 @@
    "pills": [
     {
      "text": "3 REASONS",
-     "y": 650,
+     "y": 680,
      "color": "amber",
      "px": 56,
-     "at": 0.5
+     "at": 0
     }
    ],
    "shots": [
@@ -36,17 +36,24 @@
      "fig": "rg_heelsup",
      "mode": "stuck",
      "to": 1.0,
-     "yaw": 0.3,
+     "yaw": 0,
      "zones": [
       "ankles",
       "calves"
      ],
      "rings": {
-      "x": 455,
-      "y": 1295,
-      "color": "red"
+      "x": 394,
+      "y": 1385,
+      "color": "red",
+      "r": 28,
+      "grow": 70
      },
-     "big": 1.25
+     "big": 1.4,
+     "feet": 1531,
+     "heelArrow": {
+      "x": 330,
+      "y": 1340
+     }
     }
    ]
   },
@@ -59,7 +66,7 @@
    "pills": [
     {
      "text": "1 \u00b7 STIFF ANKLES",
-     "y": 400,
+     "y": 450,
      "color": "red",
      "px": 92
     }
@@ -73,7 +80,7 @@
      "texts": [
       {
        "text": "TEST: knee to wall, heel down",
-       "y": 530,
+       "y": 580,
        "px": 46,
        "w": 700
       }
@@ -83,11 +90,11 @@
      "fig": "a4",
      "from": 0.4,
      "mode": "loop",
-     "yaw": 0.35,
+     "yaw": -0.6,
      "pills": [
       {
        "text": "FIX: ankle pry \u00b7 60 s a side",
-       "y": 560,
+       "y": 610,
        "color": "green",
        "px": 60
       }
@@ -104,7 +111,7 @@
    "pills": [
     {
      "text": "2 \u00b7 STANCE TOO NARROW",
-     "y": 400,
+     "y": 450,
      "color": "red",
      "px": 92
     }
@@ -118,13 +125,14 @@
      "pills": [
       {
        "text": "FIX: wider \u00b7 toes out 15\u201330\u00b0",
-       "y": 560,
+       "y": 610,
        "color": "green",
        "px": 60,
        "at": 1.0
       }
      ],
-     "arrowY": 1330
+     "arrowY": 1330,
+     "dx": -40
     }
    ]
   },
@@ -137,7 +145,7 @@
    "pills": [
     {
      "text": "3 \u00b7 WEIGHT ON YOUR TOES",
-     "y": 400,
+     "y": 450,
      "color": "red",
      "px": 92
     }
@@ -150,12 +158,17 @@
      "pills": [
       {
        "text": "FIX: weight out front",
-       "y": 560,
+       "y": 610,
        "color": "green",
        "px": 60,
        "at": 1.0
       }
-     ]
+     ],
+     "kb": {
+      "x": 540,
+      "y": 1050,
+      "size": 120
+     }
     }
    ]
   },
@@ -165,13 +178,13 @@
    "texts": [
     {
      "text": "WHICH ONE ARE YOU?",
-     "y": 420,
+     "y": 450,
      "px": 104,
      "w": 900
     },
     {
      "text": "1, 2 OR 3",
-     "y": 590,
+     "y": 620,
      "px": 150,
      "w": 900,
      "color": "red"
@@ -180,17 +193,21 @@
    "shots": [
     {
      "fig": "rg_deep",
-     "mode": "descend",
-     "yaw": 0.3,
+     "mode": "hold",
+     "yaw": 0,
      "check": true,
      "rings": {
-      "x": 455,
-      "y": 1295,
-      "color": "green"
+      "x": 394,
+      "y": 1385,
+      "color": "green",
+      "r": 28,
+      "grow": 70
      },
-     "big": 1.25
+     "big": 1.4,
+     "feet": 1531
     }
    ]
   }
- ]
+ ],
+ "tagY": 290
 }

@@ -35,7 +35,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       const pill = (o, k = 1) => { const px = fit(o.text, 900, o.px || 64, 900 - (o.px || 64) * 1.2); const w = x.measureText(o.text).width + px * 1.2;
         x.save(); x.translate(540, o.y - px * 0.35); x.scale(k, k); x.fillStyle = COL[o.color || "red"]; x.beginPath(); x.roundRect(-w / 2, -px * 0.78, w, px * 1.56, px * 0.78); x.fill();
         x.fillStyle = o.color === "amber" ? "#1B1206" : "#fff"; x.textAlign = "center"; x.fillText(o.text, 0, px * 0.35); x.restore(); };
-      const pop = (t0) => (s - t0 < 0 ? 0 : 0.8 + 0.2 * ease((s - t0) / 0.18));
+      const pop = (t0, at) => (s - t0 < 0 ? 0 : !at ? 1 : 0.8 + 0.2 * ease((s - t0) / 0.18));
       x.fillStyle = COL.bone; x.fillRect(0, 0, 1080, 1920);
       const zoom = 1 + 0.035 * cl(ls / dur);
       x.save(); x.translate(540, 1000); x.scale(zoom, zoom); x.translate(-540, -1000);
@@ -44,21 +44,26 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       let t = sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
       const yaw = (sh.yaw ?? 0.6) + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
       if (sh.rings) { const R = sh.rings, q = (s * 2.2) % 1, rgb = R.color === "green" ? "63,168,98" : "229,72,26";
-        [0, 0.5].forEach((o) => { const r = 50 + ((q + o) % 1) * 150; x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
+        [0, 0.5].forEach((o) => { const r = (R.r ?? 50) + ((q + o) % 1) * (R.grow ?? 150); x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
-      x.drawImage(fc, 540 - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
+      x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
+      if (sh.heelArrow) { const H = sh.heelArrow, b = Math.sin(s * 8) * 8; x.fillStyle = COL.red; x.beginPath(); x.moveTo(H.x, H.y - 70 + b); x.lineTo(H.x + 30, H.y - 28 + b); x.lineTo(H.x + 11, H.y - 28 + b); x.lineTo(H.x + 11, H.y + b); x.lineTo(H.x - 11, H.y + b); x.lineTo(H.x - 11, H.y - 28 + b); x.lineTo(H.x - 30, H.y - 28 + b); x.closePath(); x.fill(); }
+      if (sh.kb) { const K = sh.kb, r = K.size / 2, y0 = K.y + (sh.mode === "loop" ? -Math.sin(st / Math.max(1.2, sd) * Math.PI * 2 - Math.PI / 2) * 0 : 0);
+        x.strokeStyle = "#2B2B2E"; x.lineWidth = r * 0.28; x.beginPath(); x.arc(K.x, y0 - r * 0.75, r * 0.55, Math.PI, 0); x.stroke();
+        x.fillStyle = "#2B2B2E"; x.beginPath(); x.arc(K.x, y0 + r * 0.15, r, 0, 7); x.fill(); x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.arc(K.x - r * 0.35, y0 - r * 0.15, r * 0.25, 0, 7); x.fill(); }
       if (sh.arrows) { const a = ease((st - 0.4) / 0.4); x.strokeStyle = COL.green; x.fillStyle = COL.green; x.lineWidth = 12; x.lineCap = "round";
-        [[-1], [1]].forEach(([d]) => { const x0 = 540 + d * 120, x1 = x0 + d * 150 * a, y0 = sh.arrowY ?? 1460; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y0); x.stroke();
-          x.beginPath(); x.moveTo(x1 + d * 22, y0); x.lineTo(x1 - d * 6, y0 - 20); x.lineTo(x1 - d * 6, y0 + 20); x.fill(); }); }
+        [[-1], [1]].forEach(([d]) => { const ang = 0.35, x0 = 540 + (sh.dx || 0) + d * 110, y0 = sh.arrowY ?? 1460, L = 150 * a, x1 = x0 + d * L * Math.cos(ang), y1 = y0 + L * Math.sin(ang) * 0.6;
+          x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); const ux = d * Math.cos(ang), uy = Math.sin(ang) * 0.6, n = Math.hypot(ux, uy), px = ux / n, py = uy / n;
+          x.beginPath(); x.moveTo(x1 + px * 24, y1 + py * 24); x.lineTo(x1 - py * 20 - px * 6, y1 + px * 20 - py * 6); x.lineTo(x1 + py * 20 - px * 6, y1 - px * 20 - py * 6); x.fill(); }); }
       if (sh.check && st > 0.5) { const a = ease((st - 0.5) / 0.25), cx = 860, cy = 900; x.globalAlpha = a; x.fillStyle = COL.green; x.beginPath(); x.arc(cx, cy, 62, 0, 7); x.fill();
         x.strokeStyle = "#fff"; x.lineWidth = 14; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - 26, cy + 2); x.lineTo(cx - 6, cy + 24); x.lineTo(cx + 30, cy - 22); x.stroke(); x.globalAlpha = 1; }
       x.restore();
       // text on top, not zoomed
-      if (spec.tag) txt({ text: spec.tag, y: 250, px: 44, w: 800, color: "mute" });
-      (sc.texts || []).forEach((o) => txt(o, ease((ls - (o.at || 0)) / 0.15)));
-      (sh.texts || []).forEach((o) => txt(o, ease((st - (o.at || 0)) / 0.15)));
-      (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (s >= t0) pill(o, pop(t0)); });
-      (sh.pills || []).forEach((o) => { const t0 = T[si] + (sh.from || 0) * dur + (o.at || 0); if (s >= t0) pill(o, pop(t0)); });
+      if (spec.tag) txt({ text: spec.tag, y: spec.tagY ?? 290, px: 44, w: 800, color: "mute" });
+      (sc.texts || []).forEach((o) => txt(o, o.at ? ease((ls - o.at) / 0.15) : 1));
+      (sh.texts || []).forEach((o) => txt(o, o.at ? ease((st - o.at) / 0.15) : 1));
+      (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
+      (sh.pills || []).forEach((o) => { const t0 = T[si] + (sh.from || 0) * dur + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
       const cut = T.slice(1).map((tt) => s - tt).find((d) => d >= 0 && d < 0.07);
       if (cut != null) { x.fillStyle = `rgba(255,255,255,${0.35 * (1 - cut / 0.07)})`; x.fillRect(0, 0, 1080, 1920); }
       return c.toDataURL("image/png").split(",")[1];
