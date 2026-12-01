@@ -48,17 +48,22 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       // a held kettlebell: the handle goes behind the figure (inside the hands), the bell in front
       const kbY = sh.kb ? sh.kb.y : 0, kbR = sh.kb ? sh.kb.size / 2 : 0;
       if (sh.kb) { x.strokeStyle = "#2B2B2E"; x.lineWidth = kbR * 0.28; x.beginPath(); x.arc(sh.kb.x, kbY - kbR * 0.75, kbR * 0.55, Math.PI, 0); x.stroke(); }
-      if (sh.grid) { sh.grid.forEach((g, i) => { const cx = 300 + (i % 2) * 400, cy = 640 + Math.floor(i / 2) * 430, gs = 400, a = ease((st - i * 0.08) / 0.2);
-          x.globalAlpha = a; x.fillStyle = "rgba(13,11,9,.05)"; x.beginPath(); x.roundRect(cx - 190, cy - 200, 380, 410, 28); x.fill();
-          const gc = FIG3D.renderTo(g.fig, g.t ?? 1, { zones: [], sides: false, guide: false }, gs, gs, g.yaw ?? 0.3); x.drawImage(gc, cx - gs / 2, cy - gs / 2 + 20, gs, gs);
-          pill({ text: String(i + 1), y: cy - 140, color: g.color || "red", px: 56, cx: cx - 130 }, 1); x.globalAlpha = 1; }); }
-      if (sh.arrow) { const A = sh.arrow, a = ease((st - 0.15) / 0.3), x2 = A.x1 + (A.x2 - A.x1) * a, y2 = A.y1 + (A.y2 - A.y1) * a, ang = Math.atan2(y2 - A.y1, x2 - A.x1);
-          x.strokeStyle = COL.red; x.fillStyle = COL.red; x.lineWidth = 12; x.lineCap = "round"; x.beginPath(); x.moveTo(A.x1, A.y1); x.lineTo(x2, y2); x.stroke();
-          if (a > 0.2) { x.beginPath(); x.moveTo(x2 + Math.cos(ang) * 26, y2 + Math.sin(ang) * 26); x.lineTo(x2 + Math.cos(ang + 2.4) * 30, y2 + Math.sin(ang + 2.4) * 30); x.lineTo(x2 + Math.cos(ang - 2.4) * 30, y2 + Math.sin(ang - 2.4) * 30); x.fill(); } }
+      if (sh.grid) { sh.grid.forEach((g, i) => { const cx = 300 + (i % 2) * 400, cy = 610 + Math.floor(i / 2) * 420, gs = 400, a = ease((st - i * 0.08) / 0.2);
+          x.globalAlpha = a; x.fillStyle = "rgba(13,11,9,.05)"; x.beginPath(); x.roundRect(cx - 190, cy - 200, 380, 405, 28); x.fill();
+          const k = g.scale || 1, G = gs * k, gc = FIG3D.renderTo(g.fig, g.t ?? 1, { zones: [], sides: false, guide: false }, G, G, g.yaw ?? 0.3);
+          x.save(); x.beginPath(); x.roundRect(cx - 190, cy - 200, 380, 405, 28); x.clip(); x.drawImage(gc, cx - G / 2, cy - gs / 2 + 20 + gs - G + (g.dy || 0), G, G); x.restore();
+          if (g.heel) { const hx = cx + g.heel[0], hy = cy + g.heel[1]; x.strokeStyle = COL.red; x.lineWidth = 6; x.beginPath(); x.ellipse(hx, hy, 26, 10, 0, 0, 7); x.stroke();
+            x.fillStyle = COL.red; x.beginPath(); x.moveTo(hx - 34, hy - 50); x.lineTo(hx - 20, hy - 30); x.lineTo(hx - 29, hy - 30); x.lineTo(hx - 29, hy - 14); x.lineTo(hx - 39, hy - 14); x.lineTo(hx - 39, hy - 30); x.lineTo(hx - 48, hy - 30); x.closePath(); x.fill(); }
+          pill({ text: String(i + 1), y: cy - 140, color: g.color || "red", px: 56, cx: cx - 130 }, 1);
+          if (g.label) { font(800, 36); x.fillStyle = COL.coal; x.textAlign = "left"; x.fillText(g.label, cx - 82, cy - 150); }
+          x.globalAlpha = 1; }); }
       if (!sh.grid) {
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
       x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
       }
+      if (sh.arrow) { const A = sh.arrow, a = ease((st - 0.15) / 0.3), x2 = A.x1 + (A.x2 - A.x1) * a, y2 = A.y1 + (A.y2 - A.y1) * a, ang = Math.atan2(y2 - A.y1, x2 - A.x1);
+          x.strokeStyle = COL.red; x.fillStyle = COL.red; x.lineWidth = 12; x.lineCap = "round"; x.beginPath(); x.moveTo(A.x1, A.y1); x.lineTo(x2, y2); x.stroke();
+          if (a > 0.2) { x.beginPath(); x.moveTo(x2 + Math.cos(ang) * 26, y2 + Math.sin(ang) * 26); x.lineTo(x2 + Math.cos(ang + 2.4) * 30, y2 + Math.sin(ang + 2.4) * 30); x.lineTo(x2 + Math.cos(ang - 2.4) * 30, y2 + Math.sin(ang - 2.4) * 30); x.fill(); } }
       if (sh.heelArrow) { const H = sh.heelArrow, b = Math.sin(s * 8) * 8; x.fillStyle = COL.red; x.beginPath(); x.moveTo(H.x, H.y - 70 + b); x.lineTo(H.x + 30, H.y - 28 + b); x.lineTo(H.x + 11, H.y - 28 + b); x.lineTo(H.x + 11, H.y + b); x.lineTo(H.x - 11, H.y + b); x.lineTo(H.x - 11, H.y - 28 + b); x.lineTo(H.x - 30, H.y - 28 + b); x.closePath(); x.fill(); }
       if (sh.kb) { const K = sh.kb, r = kbR; x.fillStyle = "#2B2B2E"; x.beginPath(); x.arc(K.x, kbY + r * 0.15, r, 0, 7); x.fill();
         x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.arc(K.x - r * 0.35, kbY - r * 0.15, r * 0.25, 0, 7); x.fill(); }

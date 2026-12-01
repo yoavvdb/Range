@@ -25,13 +25,13 @@
     {
      "text": "10 SECONDS.",
      "y": 470,
-     "px": 110,
+     "px": 100,
      "w": 900
     },
     {
      "text": "HEELS DOWN.",
      "y": 590,
-     "px": 110,
+     "px": 100,
      "w": 900,
      "color": "red"
     }
@@ -112,7 +112,7 @@
      "text": "3 \u00b7 CHEST DROPS",
      "y": 470,
      "color": "amber",
-     "px": 80
+     "px": 72
     }
    ],
    "shots": [
@@ -120,13 +120,13 @@
      "fig": "rg_chestdrop",
      "mode": "hold",
      "yaw": 0.6,
-     "big": 1.2,
-     "feet": 1380,
+     "big": 1.45,
+     "feet": 1420,
      "arrow": {
-      "x1": 740,
-      "y1": 760,
-      "x2": 740,
-      "y2": 930
+      "x1": 560,
+      "y1": 790,
+      "x2": 610,
+      "y2": 880
      }
     }
    ]
@@ -142,13 +142,13 @@
      "text": "4 \u00b7 HEELS DOWN",
      "y": 470,
      "color": "green",
-     "px": 80
+     "px": 72
     },
     {
      "text": "CHEST UP",
      "y": 590,
      "color": "green",
-     "px": 80
+     "px": 72
     }
    ],
    "shots": [
@@ -174,22 +174,32 @@
       {
        "fig": "rg_parallel",
        "yaw": 0,
-       "color": "red"
+       "color": "red",
+       "label": "STUCK HIGH"
       },
       {
        "fig": "rg_heelsup",
        "yaw": 0,
-       "color": "amber"
+       "color": "amber",
+       "label": "HEELS UP",
+       "heel": [
+        -40,
+        135
+       ]
       },
       {
        "fig": "rg_chestdrop",
        "yaw": 0.6,
-       "color": "amber"
+       "color": "amber",
+       "label": "CHEST DROPS",
+       "scale": 1.3,
+       "dy": 10
       },
       {
        "fig": "rg_deepfwd",
        "yaw": 0.35,
-       "color": "green"
+       "color": "green",
+       "label": "HEELS DOWN"
       }
      ]
     }
@@ -203,13 +213,13 @@
     {
      "text": "10 SECONDS.",
      "y": 470,
-     "px": 110,
+     "px": 100,
      "w": 900
     },
     {
      "text": "HEELS DOWN.",
      "y": 590,
-     "px": 110,
+     "px": 100,
      "w": 900,
      "color": "red"
     }
