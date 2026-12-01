@@ -10,6 +10,8 @@ from sound import music, SR
 url, spec_file, out = sys.argv[1:4]
 voice = sys.argv[4] if len(sys.argv) > 4 else "bm_george"
 spec = json.load(open(spec_file))
+TIPS = "scenes" in spec  # the tips format keeps its lines and minimums inside each scene
+if TIPS: spec["say"], spec["min"] = [sc["say"] for sc in spec["scenes"]], [sc.get("min", 1.6) for sc in spec["scenes"]]
 k = Kokoro("/opt/tts/kokoro-v1.0.onnx", "/opt/tts/voices-v1.0.bin")
 
 def tts(text):
@@ -37,9 +39,10 @@ for c, m, ld in zip(clips, mins, leads):
     t.append(round(at, 3)); at += max(m, ld + len(c) / SR + tail)
 secs = round(at + spec.get("end_hold", 1.2), 2)
 # on-word cues: the weak-spot pill lands on the score part's last word, the count starts after the last line
-sp = spec["score"].get("part", 1)
-spec["score"]["at"] = round(leads[2] + parts[2][min(sp, len(parts[2]) - 1)] + spec["score"].get("word", 0.55), 2)
-spec["win"]["countAt"] = round(leads[4] + len(clips[4]) / SR + 0.05, 2)
+if not TIPS:
+    sp = spec["score"].get("part", 1)
+    spec["score"]["at"] = round(leads[2] + parts[2][min(sp, len(parts[2]) - 1)] + spec["score"].get("word", 0.55), 2)
+    spec["win"]["countAt"] = round(leads[4] + len(clips[4]) / SR + 0.05, 2)
 spec["t"], spec["seconds"] = t, secs
 # live follower count for the launch counter (needs the Instagram token; falls back to the spec's number)
 try:
@@ -49,19 +52,23 @@ except Exception:
     spec.setdefault("followers", 0)
 print("followers", spec["followers"], "/", spec.get("goal", 1000))
 cut = t[1:]
-spec["sfx"] = {"impact": [0.0], "beat_from": 0.55, "whoosh": [c - 0.05 for c in cut],
-               "buzz": [0.35], "ding": [t[2] + spec["score"]["at"], t[4] + spec["win"]["countAt"] + 0.7], "rise": [t[4] - 1.2]}
+if TIPS:  # a whoosh on every numbered cut so the structure can be heard, a ding on the payoff
+    spec["sfx"] = {"impact": [0.0], "whoosh": [c - 0.05 for c in cut], "ding": [t[-1] + 0.6]}
+else:
+    spec["sfx"] = {"impact": [0.0], "beat_from": 0.55, "whoosh": [c - 0.05 for c in cut],
+                   "buzz": [0.35], "ding": [t[2] + spec["score"]["at"], t[4] + spec["win"]["countAt"] + 0.7], "rise": [t[4] - 1.2]}
 print("scenes at", t, "total", secs, "s")
 
 tmp = tempfile.mkdtemp()
 rs = os.path.join(tmp, "spec.json"); json.dump(spec, open(rs, "w"))
 # story.js resolves image paths next to the spec: point them back at the original folder
 base = os.path.dirname(os.path.abspath(spec_file))
-for key in ("test", "score"): spec[key]["img"] = os.path.join(base, spec[key]["img"])
+for key in ("test", "score"):
+    if key in spec: spec[key]["img"] = os.path.join(base, spec[key]["img"])
 if spec.get("poses"): spec["poses"] = os.path.join(base, spec["poses"])
 json.dump(spec, open(rs, "w"))
 silent = os.path.join(tmp, "v.mp4")
-subprocess.run(["node", os.path.join(os.path.dirname(__file__), "story.js"), url, rs, silent], check=True)
+subprocess.run(["node", os.path.join(os.path.dirname(__file__), "tips.js" if TIPS else "story.js"), url, rs, silent], check=True)
 
 n = int(SR * secs)
 vo = np.zeros(n)
@@ -78,7 +85,7 @@ if spec.get("music"):
                           "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
     track = np.zeros(n); tr = np.frombuffer(raw, np.int16) / 32768.0; track[: len(tr)] = tr[:n]
     fx = music(secs, {**spec["sfx"], "beat_from": secs + 1})
-    mus = (track / max(1e-9, np.abs(track).max()) * 0.8 + fx * 0.45) * (1 - 0.65 * env) * 0.6
+    mus = (track / max(1e-9, np.abs(track).max()) * 0.8 + fx * 0.45) * (1 - (0.8 if TIPS else 0.65) * env) * 0.6
 else:
     mus = music(secs, spec["sfx"]) * (1 - 0.7 * env) * 0.55
 mix = mus + vo * 0.95

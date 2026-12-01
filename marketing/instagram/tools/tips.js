@@ -1,0 +1,73 @@
+// "Tips" Reel (save-this format), video only; make_story.py adds voice and music. 1080x1920, 30 fps.
+// spec.scenes[i]: { say, min, pills:[{text,y,color,px}], texts:[{text,y,px,color}], shots:[{fig,from,mode,yaw,to,big,
+//   rings:{x,y,color}, arrows, pills, texts, check}] }   shot.from = fraction of the scene where the shot starts.
+// spec.tag: small fixed label at the top. Safe area y 220..1500.
+const { chromium } = require(process.env.PW || "playwright");
+const fs = require("fs"), os = require("os"), path = require("path"), { execFileSync } = require("child_process");
+(async () => {
+  const [url, specFile, out] = process.argv.slice(2);
+  const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
+  const base = path.dirname(path.resolve(specFile));
+  const FPS = 30, N = Math.round(FPS * spec.seconds);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tips-"));
+  const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+  await p.goto(url + (url.includes("?") ? "&" : "?") + "nogate");
+  await p.waitForTimeout(1500);
+  const poses = spec.poses ? fs.readFileSync(path.resolve(base, spec.poses), "utf8") : "";
+  await p.evaluate(async ({ poses }) => {
+    if (poses) (0, eval)(poses);
+    document.documentElement.dataset.fig = "gymkit"; FIG3D.start();
+    for (let i = 0; i < 100 && !FIG3D.ready; i++) await new Promise((r) => setTimeout(r, 100));
+    await document.fonts.load("900 80px Archivo"); await document.fonts.load("800 80px Archivo"); await document.fonts.load("600 40px Archivo");
+    const c = document.createElement("canvas"); c.width = 1080; c.height = 1920; window.__c = c;
+  }, { poses });
+
+  for (let f = 0; f < N; f++) {
+    const data = await p.evaluate(({ f, FPS, spec }) => {
+      const c = window.__c, x = c.getContext("2d"), s = f / FPS;
+      const COL = { coal: "#0D0B09", bone: "#EDE4D6", amber: "#F6B43A", red: "#E5481A", green: "#3FA862", mute: "#5A5148" };
+      const cl = (v) => Math.min(1, Math.max(0, v)), ease = (v) => 1 - Math.pow(1 - cl(v), 3), io = (v) => { v = cl(v); return v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2; };
+      const T = spec.t, si = T.filter((t) => s >= t).length - 1, sc = spec.scenes[si], ls = s - T[si], dur = (T[si + 1] ?? spec.seconds) - T[si];
+      const font = (w, px) => (x.font = `${w} ${px}px Archivo`);
+      const fit = (t, w, px, max) => { font(w, px); while (x.measureText(t).width > max && px > 24) font(w, (px -= 2)); return px; };
+      const txt = (o, a = 1) => { const px = fit(o.text, o.w || 800, o.px || 60, o.max || 960); x.globalAlpha = a; x.fillStyle = COL[o.color || "coal"] || o.color; x.textAlign = "center"; x.fillText(o.text, 540, o.y); x.globalAlpha = 1; };
+      const pill = (o, k = 1) => { const px = fit(o.text, 900, o.px || 64, 900 - (o.px || 64) * 1.2); const w = x.measureText(o.text).width + px * 1.2;
+        x.save(); x.translate(540, o.y - px * 0.35); x.scale(k, k); x.fillStyle = COL[o.color || "red"]; x.beginPath(); x.roundRect(-w / 2, -px * 0.78, w, px * 1.56, px * 0.78); x.fill();
+        x.fillStyle = o.color === "amber" ? "#1B1206" : "#fff"; x.textAlign = "center"; x.fillText(o.text, 0, px * 0.35); x.restore(); };
+      const pop = (t0) => (s - t0 < 0 ? 0 : 0.8 + 0.2 * ease((s - t0) / 0.18));
+      x.fillStyle = COL.bone; x.fillRect(0, 0, 1080, 1920);
+      const zoom = 1 + 0.035 * cl(ls / dur);
+      x.save(); x.translate(540, 1000); x.scale(zoom, zoom); x.translate(-540, -1000);
+      // the shot playing now
+      const shots = sc.shots, k = shots.filter((sh) => ls >= (sh.from || 0) * dur).length - 1, sh = shots[Math.max(0, k)], st = ls - (sh.from || 0) * dur, sd = ((shots[k + 1]?.from ?? 1) - (sh.from || 0)) * dur;
+      let t = sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
+      const yaw = (sh.yaw ?? 0.6) + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
+      if (sh.rings) { const R = sh.rings, q = (s * 2.2) % 1, rgb = R.color === "green" ? "63,168,98" : "229,72,26";
+        [0, 0.5].forEach((o) => { const r = 50 + ((q + o) % 1) * 150; x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
+      const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
+      x.drawImage(fc, 540 - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
+      if (sh.arrows) { const a = ease((st - 0.4) / 0.4); x.strokeStyle = COL.green; x.fillStyle = COL.green; x.lineWidth = 12; x.lineCap = "round";
+        [[-1], [1]].forEach(([d]) => { const x0 = 540 + d * 120, x1 = x0 + d * 150 * a, y0 = sh.arrowY ?? 1460; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y0); x.stroke();
+          x.beginPath(); x.moveTo(x1 + d * 22, y0); x.lineTo(x1 - d * 6, y0 - 20); x.lineTo(x1 - d * 6, y0 + 20); x.fill(); }); }
+      if (sh.check && st > 0.5) { const a = ease((st - 0.5) / 0.25), cx = 860, cy = 900; x.globalAlpha = a; x.fillStyle = COL.green; x.beginPath(); x.arc(cx, cy, 62, 0, 7); x.fill();
+        x.strokeStyle = "#fff"; x.lineWidth = 14; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - 26, cy + 2); x.lineTo(cx - 6, cy + 24); x.lineTo(cx + 30, cy - 22); x.stroke(); x.globalAlpha = 1; }
+      x.restore();
+      // text on top, not zoomed
+      if (spec.tag) txt({ text: spec.tag, y: 250, px: 44, w: 800, color: "mute" });
+      (sc.texts || []).forEach((o) => txt(o, ease((ls - (o.at || 0)) / 0.15)));
+      (sh.texts || []).forEach((o) => txt(o, ease((st - (o.at || 0)) / 0.15)));
+      (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (s >= t0) pill(o, pop(t0)); });
+      (sh.pills || []).forEach((o) => { const t0 = T[si] + (sh.from || 0) * dur + (o.at || 0); if (s >= t0) pill(o, pop(t0)); });
+      const cut = T.slice(1).map((tt) => s - tt).find((d) => d >= 0 && d < 0.07);
+      if (cut != null) { x.fillStyle = `rgba(255,255,255,${0.35 * (1 - cut / 0.07)})`; x.fillRect(0, 0, 1080, 1920); }
+      return c.toDataURL("image/png").split(",")[1];
+    }, { f, FPS, spec });
+    fs.writeFileSync(path.join(dir, `f${String(f).padStart(4, "0")}.png`), Buffer.from(data, "base64"));
+  }
+  await b.close();
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "f%04d.png"),
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", out]);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log("wrote", out);
+})();

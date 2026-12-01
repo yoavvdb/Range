@@ -1,0 +1,196 @@
+{
+ "poses": "../../assets/poses.js",
+ "music": "vlog-hiphop",
+ "speed": 1.1,
+ "end_hold": 0.5,
+ "tag": "LEG DAY CHEAT SHEET",
+ "scenes": [
+  {
+   "say": "Heels lift when you squat? Three reasons.",
+   "min": 2.0,
+   "texts": [
+    {
+     "text": "HEELS LIFT WHEN",
+     "y": 400,
+     "px": 112,
+     "w": 900
+    },
+    {
+     "text": "YOU SQUAT?",
+     "y": 520,
+     "px": 112,
+     "w": 900
+    }
+   ],
+   "pills": [
+    {
+     "text": "3 REASONS",
+     "y": 650,
+     "color": "amber",
+     "px": 56,
+     "at": 0.5
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_heelsup",
+     "mode": "stuck",
+     "to": 1.0,
+     "yaw": 0.3,
+     "zones": [
+      "ankles",
+      "calves"
+     ],
+     "rings": {
+      "x": 455,
+      "y": 1295,
+      "color": "red"
+     },
+     "big": 1.25
+    }
+   ]
+  },
+  {
+   "say": [
+    "One: stiff ankles.",
+    "Can't touch the wall? Ankle prys."
+   ],
+   "min": 3.6,
+   "pills": [
+    {
+     "text": "1 \u00b7 STIFF ANKLES",
+     "y": 400,
+     "color": "red",
+     "px": 92
+    }
+   ],
+   "shots": [
+    {
+     "fig": "a1",
+     "from": 0,
+     "mode": "loop",
+     "yaw": 0.15,
+     "texts": [
+      {
+       "text": "TEST: knee to wall, heel down",
+       "y": 530,
+       "px": 46,
+       "w": 700
+      }
+     ]
+    },
+    {
+     "fig": "a4",
+     "from": 0.4,
+     "mode": "loop",
+     "yaw": 0.35,
+     "pills": [
+      {
+       "text": "FIX: ankle pry \u00b7 60 s a side",
+       "y": 560,
+       "color": "green",
+       "px": 60
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "say": [
+    "Two: too narrow.",
+    "Go wider."
+   ],
+   "min": 2.6,
+   "pills": [
+    {
+     "text": "2 \u00b7 STANCE TOO NARROW",
+     "y": 400,
+     "color": "red",
+     "px": 92
+    }
+   ],
+   "shots": [
+    {
+     "fig": "r_bwsquat",
+     "mode": "loop",
+     "yaw": 1.57,
+     "arrows": true,
+     "pills": [
+      {
+       "text": "FIX: wider \u00b7 toes out 15\u201330\u00b0",
+       "y": 560,
+       "color": "green",
+       "px": 60,
+       "at": 1.0
+      }
+     ],
+     "arrowY": 1330
+    }
+   ]
+  },
+  {
+   "say": [
+    "Three: weight on your toes.",
+    "Hold a weight out front."
+   ],
+   "min": 3.0,
+   "pills": [
+    {
+     "text": "3 \u00b7 WEIGHT ON YOUR TOES",
+     "y": 400,
+     "color": "red",
+     "px": 92
+    }
+   ],
+   "shots": [
+    {
+     "fig": "r_goblethold",
+     "mode": "loop",
+     "yaw": 0.35,
+     "pills": [
+      {
+       "text": "FIX: weight out front",
+       "y": 560,
+       "color": "green",
+       "px": 60,
+       "at": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Which one are you?",
+   "min": 2.0,
+   "texts": [
+    {
+     "text": "WHICH ONE ARE YOU?",
+     "y": 420,
+     "px": 104,
+     "w": 900
+    },
+    {
+     "text": "1, 2 OR 3",
+     "y": 590,
+     "px": 150,
+     "w": 900,
+     "color": "red"
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_deep",
+     "mode": "descend",
+     "yaw": 0.3,
+     "check": true,
+     "rings": {
+      "x": 455,
+      "y": 1295,
+      "color": "green"
+     },
+     "big": 1.25
+    }
+   ]
+  }
+ ]
+}
