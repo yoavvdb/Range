@@ -1,5 +1,7 @@
-// Instagram Graph API (Instagram Login) for the Range account. The access token is never in this file or in
-// any argument: the environment's network secret adds it to every request to graph.instagram.com.
+// Instagram Graph API for the Range account, through Facebook's Graph API (the business portfolio's "Unified login"
+// gives an EAA... system-user token). The token is never in this file or in any argument: the environment's network
+// secret adds it to every request to graph.facebook.com. IG_USER_ID (an environment variable, not a secret) is the
+// Instagram account's id shown on the Meta app page. Set IG_GRAPH=graph.instagram.com for an IGAA... token instead.
 // Read RULES.md before using this. Usage:
 //   node marketing/instagram/tools/ig.mjs whoami
 //   node marketing/instagram/tools/ig.mjs reel <public-video-url> <caption-file> [cover-url] [--trial]
@@ -9,7 +11,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const V = process.env.IG_API_VERSION || "v25.0";
-const BASE = `https://graph.instagram.com/${V}`;
+const HOST = process.env.IG_GRAPH || "graph.facebook.com";
+const BASE = `https://${HOST}/${V}`;
+const IGID = process.env.IG_USER_ID || "";
 const DATA = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "data");
 // a placeholder: the network secret replaces it with the real token on the way out
 const AUTH = { Authorization: "Bearer placeholder" };
@@ -26,7 +30,10 @@ async function api(method, p, params = {}) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function whoami() {
-  return api("GET", "/me", { fields: "user_id,username,account_type,media_count,followers_count" });
+  if (HOST === "graph.instagram.com") return api("GET", "/me", { fields: "user_id,username,account_type,media_count,followers_count" });
+  if (!IGID) throw new Error("IG_USER_ID is not set: add it as an environment variable (the Instagram account id from the Meta app page)");
+  const r = await api("GET", `/${IGID}`, { fields: "id,username,media_count,followers_count" });
+  return { user_id: r.id, ...r };
 }
 
 // create the container, wait until Instagram has fetched and processed the video, then publish
