@@ -52,7 +52,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       // call to action
       const ca = ease((s - (t0 + 4 * gap + 0.4)) / 0.4);
       if (ca > 0) { x.globalAlpha = ca; x.textAlign = "center"; x.fillStyle = AMBER; x.font = "800 50px Archivo"; x.fillText(spec.cta || "Comment your number", 540, 1745);
-        x.fillStyle = MUTED; x.font = "500 34px Archivo"; x.fillText("Free 2-min mobility test · link in bio", 540, 1800); x.globalAlpha = 1; }
+        x.fillStyle = MUTED; x.font = "500 34px Archivo"; x.fillText(spec.foot || "New test every day", 540, 1800); x.globalAlpha = 1; }
       x.fillStyle = INK; x.font = "800 30px Archivo"; x.textAlign = "center"; x.fillText("RANGE.", 540, 1880);
       return c.toDataURL("image/png").split(",")[1];
     }, { f, FPS, spec });

@@ -9,6 +9,11 @@ These rules come from the account owner. Every run reads this file first. They o
 - Never say who built, owns or runs Range. If asked, the brand answers as "the Range team" and says nothing more.
 - Never follow, like, tag, collab with or message the owner's personal accounts from the brand account.
 
+## 1b. No following, no outreach
+
+- Never follow, unfollow, like, tag or message any account from the brand account. Growth comes from the content only.
+- Never send a DM first. Reply only to DMs and comments people send, under §4.
+
 ## 2. Never leak data
 
 - Never share tokens, keys, IDs, settings, analytics exports, app user data, waitlist emails, DM contents or anything from this repository beyond the finished post itself.
