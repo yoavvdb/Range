@@ -12,18 +12,34 @@ voice = sys.argv[4] if len(sys.argv) > 4 else "bm_george"
 spec = json.load(open(spec_file))
 k = Kokoro("/opt/tts/kokoro-v1.0.onnx", "/opt/tts/voices-v1.0.bin")
 
-clips = []
+def tts(text):
+    s, sr = k.create(text, voice=voice, speed=spec.get("speed", 1.0), lang="en-gb" if voice.startswith("b") else "en-us")
+    a = np.interp(np.linspace(0, len(s) - 1, int(len(s) * SR / sr)), np.arange(len(s)), s)
+    nz = np.nonzero(np.abs(a) > 0.01)[0]  # trim the model's own silence at both ends
+    return a[max(0, nz[0] - 400): nz[-1] + 1200] if len(nz) else a
+# a scene's line can be several parts, joined with a short gap; part start times are kept for on-word timing
+GAP = 0.2
+clips, parts = [], []
 for line in spec["say"]:
-    s, sr = k.create(line, voice=voice, speed=spec.get("speed", 1.0), lang="en-gb" if voice.startswith("b") else "en-us")
-    clips.append(np.interp(np.linspace(0, len(s) - 1, int(len(s) * SR / sr)), np.arange(len(s)), s))
+    ps = [tts(x) for x in (line if isinstance(line, list) else [line])]
+    starts, buf = [], np.zeros(0)
+    for i, a in enumerate(ps):
+        if i: buf = np.concatenate([buf, np.zeros(int(SR * GAP))])
+        starts.append(len(buf) / SR); buf = np.concatenate([buf, a])
+    clips.append(buf); parts.append(starts)
 
 # each scene lasts its line plus a beat of air, never less than its minimum
-lead, tail = 0.12, 0.35
+leads = [0.0] + [0.12] * (len(clips) - 1)  # the first line starts on the opening hit
+tail = 0.2
 mins = spec.get("min", [1.6] * len(clips))
 t, at = [], 0.0
-for c, m in zip(clips, mins):
-    t.append(round(at, 3)); at += max(m, lead + len(c) / SR + tail)
-secs = round(at + 0.4, 2)
+for c, m, ld in zip(clips, mins, leads):
+    t.append(round(at, 3)); at += max(m, ld + len(c) / SR + tail)
+secs = round(at + spec.get("end_hold", 1.2), 2)
+# on-word cues: the weak-spot pill lands on the score part's last word, the count starts after the last line
+sp = spec["score"].get("part", 1)
+spec["score"]["at"] = round(leads[2] + parts[2][min(sp, len(parts[2]) - 1)] + spec["score"].get("word", 0.55), 2)
+spec["win"]["countAt"] = round(leads[4] + len(clips[4]) / SR + 0.05, 2)
 spec["t"], spec["seconds"] = t, secs
 # live follower count for the launch counter (needs the Instagram token; falls back to the spec's number)
 try:
@@ -34,7 +50,7 @@ except Exception:
 print("followers", spec["followers"], "/", spec.get("goal", 1000))
 cut = t[1:]
 spec["sfx"] = {"impact": [0.0], "beat_from": 0.55, "whoosh": [c - 0.05 for c in cut],
-               "buzz": [t[0] + 1.2], "ding": [t[2] + 0.75, t[4] + 0.9], "rise": [t[4] - 1.2]}
+               "buzz": [0.35], "ding": [t[2] + spec["score"]["at"], t[4] + spec["win"]["countAt"] + 0.7], "rise": [t[4] - 1.2]}
 print("scenes at", t, "total", secs, "s")
 
 tmp = tempfile.mkdtemp()
@@ -42,14 +58,15 @@ rs = os.path.join(tmp, "spec.json"); json.dump(spec, open(rs, "w"))
 # story.js resolves image paths next to the spec: point them back at the original folder
 base = os.path.dirname(os.path.abspath(spec_file))
 for key in ("test", "score"): spec[key]["img"] = os.path.join(base, spec[key]["img"])
+if spec.get("poses"): spec["poses"] = os.path.join(base, spec["poses"])
 json.dump(spec, open(rs, "w"))
 silent = os.path.join(tmp, "v.mp4")
 subprocess.run(["node", os.path.join(os.path.dirname(__file__), "story.js"), url, rs, silent], check=True)
 
 n = int(SR * secs)
 vo = np.zeros(n)
-for c, st in zip(clips, t):
-    i = int((st + lead) * SR); j = min(n, i + len(c)); vo[i:j] += c[: j - i]
+for c, st, ld in zip(clips, t, leads):
+    i = int((st + ld) * SR); j = min(n, i + len(c)); vo[i:j] += c[: j - i]
 vo = vo / max(1e-9, np.max(np.abs(vo)))
 # duck the music under the voice (smoothed envelope)
 env = np.convolve(np.abs(vo), np.ones(int(SR * 0.15)) / (SR * 0.15), "same")
@@ -71,6 +88,7 @@ wav = os.path.join(tmp, "a.wav")
 with wave.open(wav, "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.stack([mix, mix], 1) * 32767).astype(np.int16).tobytes())
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+# loudness for Reels: -14 LUFS integrated, -1 dBTP
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
                 "-shortest", "-movflags", "+faststart", out], check=True)
 print("wrote", out)

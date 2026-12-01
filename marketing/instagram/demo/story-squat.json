@@ -1,15 +1,111 @@
 {
- "dark": [1, 2],
- "hook": ["YOUR SQUAT ISN'T WEAK.", "YOUR ANKLES ARE."],
- "fail": {"fig": "r_bwsquat", "to": 0.55, "zones": ["ankles", "calves"], "pain": [560, 1330], "head": [540, 700], "pillY": 1460, "ouch": "STUCK HALFWAY"},
- "test": {"caption": "WHICH ONE ARE YOU?", "img": "../assets/app/test-squat.png", "crop": [30, 1340, 1110, 770], "pick": 1634, "pickLabel": "HIM: NUMBER 2"},
- "score": {"img": "../assets/app/results.png", "crop": [0, 690, 1170, 1140], "row": 1773, "from": 56, "label": "HIS SCORE", "weak": "ANKLES: 22/100"},
+ "dark": [
+  1,
+  2
+ ],
+ "hook": [
+  "YOUR SQUAT ISN'T WEAK.",
+  "YOUR ANKLES ARE."
+ ],
+ "fail": {
+  "fig": "rg_heelsup",
+  "to": 1.0,
+  "zones": [
+   "ankles",
+   "calves"
+  ],
+  "pain": [
+   470,
+   1225
+  ],
+  "head": [
+   540,
+   700
+  ],
+  "pillY": 1470,
+  "ouch": "HEELS UP"
+ },
+ "test": {
+  "caption": "WHICH ONE ARE YOU?",
+  "img": "../assets/app/test-squat.png",
+  "crop": [
+   30,
+   1340,
+   940,
+   770
+  ],
+  "pick": 1634,
+  "pickLabel": "HE'S A 2",
+  "w": 880,
+  "rows": [
+   1448,
+   1634,
+   1820,
+   2006
+  ]
+ },
+ "score": {
+  "img": "../assets/app/results.png",
+  "crop": [
+   0,
+   690,
+   1170,
+   1140
+  ],
+  "row": 1773,
+  "from": 56,
+  "label": "HIS SCORE",
+  "weak": "ANKLES: 22/100",
+  "part": 1,
+  "word": 0.9
+ },
  "daysTitle": "10 MIN A DAY",
- "days": [{"day": 1, "fig": "a4", "name": "Squat ankle pry"}, {"day": 10, "fig": "d_ddcalf", "name": "Calf pedals"}],
- "win": {"day": 21, "fig": "r_bwsquat", "from": 56, "to": 78},
- "goal": 1000, "followers": 0, "counterMin": 100,
- "say": ["Your squat isn't weak. Your ankles are.", "Which one are you?", "He scored fifty-six. His ankles? Twenty-two.", "So, ten minutes a day. On the ankles.", "Day twenty-one."],
- "min": [2.0, 2.0, 2.8, 3.0, 3.0],
- "speed": 1.08,
- "music": "vlog-hiphop", "music_from": 0
+ "days": [
+  {
+   "day": 1,
+   "fig": "a4",
+   "name": "Squat ankle pry"
+  },
+  {
+   "day": 10,
+   "fig": "d_ddcalf",
+   "name": "Calf pedals",
+   "yaw": 1.45
+  }
+ ],
+ "win": {
+  "day": 21,
+  "fig": "rg_deep",
+  "from": 56,
+  "to": 78,
+  "pill": "NOW HE'S A 4"
+ },
+ "goal": 1000,
+ "followers": 0,
+ "counterMin": 100,
+ "say": [
+  [
+   "Your squat isn't weak.",
+   "Your ankles are."
+  ],
+  "Which one are you?",
+  [
+   "He scored fifty-six.",
+   "His ankles? Twenty-two."
+  ],
+  "So, ten minutes a day. On the ankles.",
+  "Day twenty-one."
+ ],
+ "min": [
+  2.0,
+  2.0,
+  3.0,
+  3.0,
+  1.6
+ ],
+ "speed": 1.1,
+ "music": "vlog-hiphop",
+ "music_from": 0,
+ "poses": "../assets/poses.js",
+ "end_hold": 1.15
 }
