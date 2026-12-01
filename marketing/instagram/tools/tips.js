@@ -33,23 +33,32 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       const fit = (t, w, px, max) => { font(w, px); while (x.measureText(t).width > max && px > 24) font(w, (px -= 2)); return px; };
       const txt = (o, a = 1) => { const px = fit(o.text, o.w || 800, o.px || 60, o.max || 960); x.globalAlpha = a; x.fillStyle = COL[o.color || "coal"] || o.color; x.textAlign = "center"; x.fillText(o.text, 540, o.y); x.globalAlpha = 1; };
       const pill = (o, k = 1) => { const px = fit(o.text, 900, o.px || 64, 900 - (o.px || 64) * 1.2); const w = x.measureText(o.text).width + px * 1.2;
-        x.save(); x.translate(540, o.y - px * 0.35); x.scale(k, k); x.fillStyle = COL[o.color || "red"]; x.beginPath(); x.roundRect(-w / 2, -px * 0.78, w, px * 1.56, px * 0.78); x.fill();
+        x.save(); x.translate(o.cx ?? 540, o.y - px * 0.35); x.scale(k, k); x.fillStyle = COL[o.color || "red"]; x.beginPath(); x.roundRect(-w / 2, -px * 0.78, w, px * 1.56, px * 0.78); x.fill();
         x.fillStyle = o.color === "amber" ? "#1B1206" : "#fff"; x.textAlign = "center"; x.fillText(o.text, 0, px * 0.35); x.restore(); };
       const pop = (t0, at) => (s - t0 < 0 ? 0 : !at ? 1 : 0.8 + 0.2 * ease((s - t0) / 0.18));
-      x.fillStyle = COL.bone; x.fillRect(0, 0, 1080, 1920);
+      x.fillStyle = COL[sc.bg || "bone"]; x.fillRect(0, 0, 1080, 1920);
       const zoom = 1 + 0.035 * cl(ls / dur);
       x.save(); x.translate(540, 1000); x.scale(zoom, zoom); x.translate(-540, -1000);
       // the shot playing now
       const shots = sc.shots, k = shots.filter((sh) => ls >= (sh.from || 0) * dur).length - 1, sh = shots[Math.max(0, k)], st = ls - (sh.from || 0) * dur, sd = ((shots[k + 1]?.from ?? 1) - (sh.from || 0)) * dur;
       let t = sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
-      const yaw = (sh.yaw ?? 0.6) + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
+      const yaw = (sh.yaw ?? 0.6) + (sh.orbit || 0) * st + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
       if (sh.rings) { const R = sh.rings, q = (s * 2.2) % 1, rgb = R.color === "green" ? "63,168,98" : "229,72,26";
         [0, 0.5].forEach((o) => { const r = (R.r ?? 50) + ((q + o) % 1) * (R.grow ?? 150); x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
       // a held kettlebell: the handle goes behind the figure (inside the hands), the bell in front
       const kbY = sh.kb ? sh.kb.y : 0, kbR = sh.kb ? sh.kb.size / 2 : 0;
       if (sh.kb) { x.strokeStyle = "#2B2B2E"; x.lineWidth = kbR * 0.28; x.beginPath(); x.arc(sh.kb.x, kbY - kbR * 0.75, kbR * 0.55, Math.PI, 0); x.stroke(); }
+      if (sh.grid) { sh.grid.forEach((g, i) => { const cx = 300 + (i % 2) * 400, cy = 640 + Math.floor(i / 2) * 430, gs = 400, a = ease((st - i * 0.08) / 0.2);
+          x.globalAlpha = a; x.fillStyle = "rgba(13,11,9,.05)"; x.beginPath(); x.roundRect(cx - 190, cy - 200, 380, 410, 28); x.fill();
+          const gc = FIG3D.renderTo(g.fig, g.t ?? 1, { zones: [], sides: false, guide: false }, gs, gs, g.yaw ?? 0.3); x.drawImage(gc, cx - gs / 2, cy - gs / 2 + 20, gs, gs);
+          pill({ text: String(i + 1), y: cy - 140, color: g.color || "red", px: 56, cx: cx - 130 }, 1); x.globalAlpha = 1; }); }
+      if (sh.arrow) { const A = sh.arrow, a = ease((st - 0.15) / 0.3), x2 = A.x1 + (A.x2 - A.x1) * a, y2 = A.y1 + (A.y2 - A.y1) * a, ang = Math.atan2(y2 - A.y1, x2 - A.x1);
+          x.strokeStyle = COL.red; x.fillStyle = COL.red; x.lineWidth = 12; x.lineCap = "round"; x.beginPath(); x.moveTo(A.x1, A.y1); x.lineTo(x2, y2); x.stroke();
+          if (a > 0.2) { x.beginPath(); x.moveTo(x2 + Math.cos(ang) * 26, y2 + Math.sin(ang) * 26); x.lineTo(x2 + Math.cos(ang + 2.4) * 30, y2 + Math.sin(ang + 2.4) * 30); x.lineTo(x2 + Math.cos(ang - 2.4) * 30, y2 + Math.sin(ang - 2.4) * 30); x.fill(); } }
+      if (!sh.grid) {
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
       x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
+      }
       if (sh.heelArrow) { const H = sh.heelArrow, b = Math.sin(s * 8) * 8; x.fillStyle = COL.red; x.beginPath(); x.moveTo(H.x, H.y - 70 + b); x.lineTo(H.x + 30, H.y - 28 + b); x.lineTo(H.x + 11, H.y - 28 + b); x.lineTo(H.x + 11, H.y + b); x.lineTo(H.x - 11, H.y + b); x.lineTo(H.x - 11, H.y - 28 + b); x.lineTo(H.x - 30, H.y - 28 + b); x.closePath(); x.fill(); }
       if (sh.kb) { const K = sh.kb, r = kbR; x.fillStyle = "#2B2B2E"; x.beginPath(); x.arc(K.x, kbY + r * 0.15, r, 0, 7); x.fill();
         x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.arc(K.x - r * 0.35, kbY - r * 0.15, r * 0.25, 0, 7); x.fill(); }
@@ -61,6 +70,11 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
         x.strokeStyle = "#fff"; x.lineWidth = 14; x.lineCap = "round"; x.beginPath(); x.moveTo(cx - 26, cy + 2); x.lineTo(cx - 6, cy + 24); x.lineTo(cx + 30, cy - 22); x.stroke(); x.globalAlpha = 1; }
       x.restore();
       // text on top, not zoomed
+      if (spec.timer) { const TT = spec.timer, left = Math.max(0, TT.seconds - s), k2 = left / TT.seconds;
+        x.fillStyle = "rgba(13,11,9,.12)"; x.beginPath(); x.roundRect(60, TT.y, 790, 18, 9); x.fill();
+        x.fillStyle = left < 3 ? COL.red : COL.amber; x.beginPath(); x.roundRect(60, TT.y, Math.max(18, 790 * k2), 18, 9); x.fill();
+        font(800, 72); x.textAlign = "left"; x.fillStyle = sc.bg === "coal" ? COL.bone : COL.coal; x.fillText(String(Math.ceil(left - 1e-6)), 60, TT.y + 92);
+        if (TT.tag) { font(800, 34); x.textAlign = "right"; x.fillStyle = sc.bg === "coal" ? COL.bone : COL.mute; x.fillText(TT.tag, 850, TT.y + 76); } }
       if (spec.tag && !sc.noTag) txt({ text: spec.tag, y: spec.tagY ?? 290, px: 44, w: 800, color: "mute" });
       (sc.texts || []).forEach((o) => txt(o, o.at ? ease((ls - o.at) / 0.15) : 1));
       (sh.texts || []).forEach((o) => txt(o, o.at ? ease((st - o.at) / 0.15) : 1));

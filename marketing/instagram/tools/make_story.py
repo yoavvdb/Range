@@ -15,6 +15,7 @@ if TIPS: spec["say"], spec["min"] = [sc["say"] for sc in spec["scenes"]], [sc.ge
 k = Kokoro("/opt/tts/kokoro-v1.0.onnx", "/opt/tts/voices-v1.0.bin")
 
 def tts(text):
+    if not text.strip(): return np.zeros(1)
     s, sr = k.create(text, voice=voice, speed=spec.get("speed", 1.0), lang="en-gb" if voice.startswith("b") else "en-us")
     a = np.interp(np.linspace(0, len(s) - 1, int(len(s) * SR / sr)), np.arange(len(s)), s)
     nz = np.nonzero(np.abs(a) > 0.01)[0]  # trim the model's own silence at both ends
@@ -32,12 +33,17 @@ for line in spec["say"]:
 
 # each scene lasts its line plus a beat of air, never less than its minimum
 leads = [0.0] + [0.12] * (len(clips) - 1)  # the first line starts on the opening hit
+if TIPS: leads = [sc.get("say_at", ld) for sc, ld in zip(spec["scenes"], leads)]
 tail = 0.2
 mins = spec.get("min", [1.6] * len(clips))
 t, at = [], 0.0
-for c, m, ld in zip(clips, mins, leads):
-    t.append(round(at, 3)); at += max(m, ld + len(c) / SR + tail)
-secs = round(at + spec.get("end_hold", 1.2), 2)
+if spec.get("fixed"):  # fixed timeline: each scene keeps its own length, the voice may run over the next cut
+    for sc in spec["scenes"]: t.append(round(at, 3)); at += sc["dur"]
+    secs = round(at, 2)
+else:
+    for c, m, ld in zip(clips, mins, leads):
+        t.append(round(at, 3)); at += max(m, ld + len(c) / SR + tail)
+    secs = round(at + spec.get("end_hold", 1.2), 2)
 # on-word cues: the weak-spot pill lands on the score part's last word, the count starts after the last line
 if not TIPS:
     sp = spec["score"].get("part", 1)
@@ -74,6 +80,7 @@ n = int(SR * secs)
 vo = np.zeros(n)
 for c, st, ld in zip(clips, t, leads):
     i = int((st + ld) * SR); j = min(n, i + len(c)); vo[i:j] += c[: j - i]
+    if j - i < len(c) and spec.get("fixed"): print("note: a line runs past the end and is cut")
 vo = vo / max(1e-9, np.max(np.abs(vo)))
 # duck the music under the voice (smoothed envelope)
 env = np.convolve(np.abs(vo), np.ones(int(SR * 0.15)) / (SR * 0.15), "same")
