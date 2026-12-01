@@ -45,12 +45,14 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       const yaw = (sh.yaw ?? 0.6) + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
       if (sh.rings) { const R = sh.rings, q = (s * 2.2) % 1, rgb = R.color === "green" ? "63,168,98" : "229,72,26";
         [0, 0.5].forEach((o) => { const r = (R.r ?? 50) + ((q + o) % 1) * (R.grow ?? 150); x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
+      // a held kettlebell: the handle goes behind the figure (inside the hands), the bell in front
+      const kbY = sh.kb ? sh.kb.y : 0, kbR = sh.kb ? sh.kb.size / 2 : 0;
+      if (sh.kb) { x.strokeStyle = "#2B2B2E"; x.lineWidth = kbR * 0.28; x.beginPath(); x.arc(sh.kb.x, kbY - kbR * 0.75, kbR * 0.55, Math.PI, 0); x.stroke(); }
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
       x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
       if (sh.heelArrow) { const H = sh.heelArrow, b = Math.sin(s * 8) * 8; x.fillStyle = COL.red; x.beginPath(); x.moveTo(H.x, H.y - 70 + b); x.lineTo(H.x + 30, H.y - 28 + b); x.lineTo(H.x + 11, H.y - 28 + b); x.lineTo(H.x + 11, H.y + b); x.lineTo(H.x - 11, H.y + b); x.lineTo(H.x - 11, H.y - 28 + b); x.lineTo(H.x - 30, H.y - 28 + b); x.closePath(); x.fill(); }
-      if (sh.kb) { const K = sh.kb, r = K.size / 2, y0 = K.y + (sh.mode === "loop" ? -Math.sin(st / Math.max(1.2, sd) * Math.PI * 2 - Math.PI / 2) * 0 : 0);
-        x.strokeStyle = "#2B2B2E"; x.lineWidth = r * 0.28; x.beginPath(); x.arc(K.x, y0 - r * 0.75, r * 0.55, Math.PI, 0); x.stroke();
-        x.fillStyle = "#2B2B2E"; x.beginPath(); x.arc(K.x, y0 + r * 0.15, r, 0, 7); x.fill(); x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.arc(K.x - r * 0.35, y0 - r * 0.15, r * 0.25, 0, 7); x.fill(); }
+      if (sh.kb) { const K = sh.kb, r = kbR; x.fillStyle = "#2B2B2E"; x.beginPath(); x.arc(K.x, kbY + r * 0.15, r, 0, 7); x.fill();
+        x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.arc(K.x - r * 0.35, kbY - r * 0.15, r * 0.25, 0, 7); x.fill(); }
       if (sh.arrows) { const a = ease((st - 0.4) / 0.4); x.strokeStyle = COL.green; x.fillStyle = COL.green; x.lineWidth = 12; x.lineCap = "round";
         [[-1], [1]].forEach(([d]) => { const ang = 0.35, x0 = 540 + (sh.dx || 0) + d * 110, y0 = sh.arrowY ?? 1460, L = 150 * a, x1 = x0 + d * L * Math.cos(ang), y1 = y0 + L * Math.sin(ang) * 0.6;
           x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); const ux = d * Math.cos(ang), uy = Math.sin(ang) * 0.6, n = Math.hypot(ux, uy), px = ux / n, py = uy / n;
