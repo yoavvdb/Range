@@ -1,0 +1,239 @@
+{
+ "speed": 1.2,
+ "voice": "bm_george",
+ "music": "lofi-hiphop",
+ "badge": {
+  "text": "EP 2 \u00b7 KEVIN VS. HIS BODY",
+  "y": 268,
+  "cx": 440
+ },
+ "score": {
+  "label": "GETTING UP:",
+  "y": 380,
+  "cx": 440,
+  "until_beat": 8
+ },
+ "follow": {
+  "text": "FOLLOW FOR EP 3",
+  "y": 488,
+  "from_beat": 1,
+  "to_beat": 6
+ },
+ "beats": [
+  {
+   "frames": [
+    "a_floor"
+   ],
+   "push": [
+    1.0,
+    1.07,
+    0.35,
+    0.55
+   ],
+   "say": "You start at five. Every hand costs one.",
+   "say_at": 0.05,
+   "sfx": {
+    "creak": [
+     0.0
+    ]
+   }
+  },
+  {
+   "frames": [
+    "b_roll_00",
+    "b_roll_01",
+    "b_roll_02"
+   ],
+   "burst": 12,
+   "push": [
+    1.0,
+    1.04,
+    0.5,
+    0.5
+   ],
+   "say": "Rolling over is free.",
+   "sfx": {
+    "whoosh": [
+     -0.05
+    ]
+   }
+  },
+  {
+   "frames": [
+    "c_hand_00"
+   ],
+   "push": [
+    1.0,
+    1.06,
+    0.55,
+    0.6
+   ],
+   "say": "Hand.",
+   "min": 0.85,
+   "score": "4",
+   "delta": "-1",
+   "sfx": {
+    "thud": [
+     0.1
+    ],
+    "clink": [
+     0.15
+    ],
+    "ding": [
+     0.45
+    ]
+   }
+  },
+  {
+   "frames": [
+    "d_fours_00"
+   ],
+   "push": [
+    1.0,
+    1.05,
+    0.5,
+    0.5
+   ],
+   "say": "Knee.",
+   "min": 0.85,
+   "score": "3",
+   "delta": "-1",
+   "sfx": {
+    "thud": [
+     0.1
+    ]
+   }
+  },
+  {
+   "frames": [
+    "e_sofa_00"
+   ],
+   "push": [
+    1.0,
+    1.06,
+    0.4,
+    0.45
+   ],
+   "say": "The sofa. Obviously.",
+   "score": "2",
+   "delta": "-1",
+   "sfx": {
+    "creak": [
+     0.1
+    ]
+   }
+  },
+  {
+   "frames": [
+    "f_kneel_00",
+    "f_kneel_01",
+    "f_kneel_02",
+    "f_kneel_03"
+   ],
+   "burst": 8,
+   "push": [
+    1.0,
+    1.04,
+    0.5,
+    0.4
+   ],
+   "say": "Hand on knee. Counts.",
+   "score": "1",
+   "delta": "-1",
+   "score_at": 0.25,
+   "sfx": {
+    "creak": [
+     0.1
+    ],
+    "whoosh": [
+     0.5
+    ]
+   }
+  },
+  {
+   "frames": [
+    "g_stand_00"
+   ],
+   "push": [
+    1.04,
+    1.0,
+    0.5,
+    0.35
+   ],
+   "say": "Up! Champion.",
+   "sfx": {
+    "fanfare": [
+     0.1
+    ],
+    "scratch": [
+     -0.15
+    ]
+   }
+  },
+  {
+   "frames": [
+    "h_wobble_00",
+    "h_wobble_01",
+    "h_wobble_02"
+   ],
+   "burst": 10,
+   "loop": true,
+   "say": "Wobbling? Minus half.",
+   "score": "0.5",
+   "delta": "-0.5",
+   "score_at": 0.3,
+   "sfx": {
+    "ding": [
+     0.6
+    ]
+   }
+  },
+  {
+   "frames": [
+    "i_sit_00"
+   ],
+   "push": [
+    1.0,
+    1.0,
+    0.5,
+    0.4
+   ],
+   "say": "Goal: no hands.",
+   "pill": {
+    "text": "NO HANDS = 5/5",
+    "y": 380,
+    "px": 62,
+    "color": "amber",
+    "cx": 440,
+    "at": 0.9,
+    "hold_beats": 0
+   },
+   "sfx": {
+    "impact": [
+     0.0
+    ]
+   }
+  },
+  {
+   "frames": [
+    "i_sit_00"
+   ],
+   "push": [
+    1.0,
+    1.12,
+    0.5,
+    0.3
+   ],
+   "say": "Your turn. Comment your score.",
+   "pill": {
+    "text": "YOUR SCORE?",
+    "y": 380,
+    "px": 66,
+    "color": "red",
+    "cx": 440,
+    "at": 0.05
+   },
+   "tail": 0.5
+  }
+ ]
+}
