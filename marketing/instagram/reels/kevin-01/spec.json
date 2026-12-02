@@ -202,7 +202,8 @@
      "text": "IT WAS NEVER",
      "y": 470,
      "px": 100,
-     "w": 900
+     "w": 900,
+     "until": 1.3
     },
     {
      "text": "HIS BACK.",
@@ -213,9 +214,16 @@
      "until": 1.3
     },
     {
-     "text": "IT WAS HIS ANKLES.",
+     "text": "IT WAS HIS",
+     "y": 470,
+     "px": 100,
+     "w": 900,
+     "at": 1.3
+    },
+    {
+     "text": "ANKLES.",
      "y": 585,
-     "px": 88,
+     "px": 100,
      "w": 900,
      "color": "red",
      "at": 1.3
