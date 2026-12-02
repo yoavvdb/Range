@@ -17,3 +17,6 @@ FIGS.rg_parallel = mk({p:[120,86],t:-90,...STAND_L,A1:{a:[0,0]},A2:{a:[3,3]}},
 // rg_deepfwd: the deep squat with arms reaching forward, to match the other test levels
 FIGS.rg_deepfwd = mk({p:[120,86],t:-90,...STAND_L,A1:{a:[0,0]},A2:{a:[3,3]}},
   {p:[116,122],t:-78,h:-80,L1:{plant:[122,134],d:1},L2:{plant:[120,134],d:1},A1:{a:[0,0]},A2:{a:[3,3]}},[]);
+// kv_foot: Kevin standing, one foot stretched forward along the floor to hook his keys
+FIGS.kv_foot = mk({p:[120,86],t:-90,...STAND_L,A1:{a:[0,0]},A2:{a:[3,3]}},
+  {p:[116,88],t:-96,h:-70,L1:{plant:[150,137],f:-12},L2:{plant:[116,138],f:0},A1:{a:[-25,10]},A2:{a:[25,10]}},[]);

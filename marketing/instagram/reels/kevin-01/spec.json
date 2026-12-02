@@ -1,0 +1,315 @@
+{
+ "poses": "../../assets/poses.js",
+ "music": "lofi-hiphop",
+ "speed": 1.08,
+ "end_hold": 0.3,
+ "badge": {
+  "text": "EP 1 \u00b7 KEVIN VS. HIS BODY",
+  "y": 300,
+  "color": "coal",
+  "px": 40,
+  "cx": 455
+ },
+ "sfx_scene": {
+  "clink": [
+   [
+    0,
+    0.3
+   ]
+  ],
+  "creak": [
+   [
+    1,
+    0.15
+   ]
+  ],
+  "thud": [
+   [
+    2,
+    0.6
+   ]
+  ],
+  "skitter": [
+   [
+    3,
+    0.75
+   ]
+  ],
+  "scratch": [
+   [
+    4,
+    0.0
+   ]
+  ],
+  "ding": [
+   [
+    4,
+    1.3
+   ]
+  ],
+  "fanfare": [
+   [
+    5,
+    0.3
+   ]
+  ],
+  "whoosh": [
+   [
+    1,
+    -0.05
+   ],
+   [
+    2,
+    -0.05
+   ],
+   [
+    3,
+    -0.05
+   ]
+  ]
+ },
+ "scenes": [
+  {
+   "say": "Kevin, thirty-four, versus his keys.",
+   "min": 1.6,
+   "noTag": true,
+   "texts": [
+    {
+     "text": "KEVIN, 34,",
+     "y": 470,
+     "px": 110,
+     "w": 900
+    },
+    {
+     "text": "VS. HIS KEYS",
+     "y": 590,
+     "px": 110,
+     "w": 900,
+     "color": "red"
+    }
+   ],
+   "shots": [
+    {
+     "fig": "r_hinge",
+     "mode": "fixed",
+     "t": 0.0,
+     "yaw": 0.25,
+     "big": 0.95,
+     "feet": 1420,
+     "keys": {
+      "mode": "fall",
+      "x": 690,
+      "from": 620,
+      "floor": 1335
+     }
+    }
+   ]
+  },
+  {
+   "say": "",
+   "min": 1.5,
+   "noTag": true,
+   "pills": [
+    {
+     "text": "PLAN A: BEND",
+     "y": 480,
+     "color": "red",
+     "px": 84
+    }
+   ],
+   "shots": [
+    {
+     "fig": "r_hinge",
+     "mode": "stuck",
+     "to": 0.62,
+     "yaw": 0.25,
+     "big": 0.95,
+     "feet": 1420,
+     "zones": [
+      "lowback"
+     ],
+     "keys": {
+      "mode": "floor",
+      "x": 690,
+      "floor": 1335
+     }
+    }
+   ]
+  },
+  {
+   "say": "He tries the squat. His ankles decline.",
+   "min": 1.5,
+   "noTag": true,
+   "pills": [
+    {
+     "text": "PLAN B: SQUAT",
+     "y": 480,
+     "color": "red",
+     "px": 84
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_heelsup",
+     "mode": "stuck",
+     "to": 1.0,
+     "yaw": 0.0,
+     "big": 1.1,
+     "feet": 1380,
+     "zones": [
+      "ankles",
+      "calves"
+     ],
+     "keys": {
+      "mode": "floor",
+      "x": 740,
+      "floor": 1285
+     }
+    }
+   ]
+  },
+  {
+   "say": "",
+   "min": 1.5,
+   "noTag": true,
+   "pills": [
+    {
+     "text": "PLAN C: THE FOOT",
+     "y": 480,
+     "color": "red",
+     "px": 84
+    }
+   ],
+   "shots": [
+    {
+     "fig": "kv_foot",
+     "mode": "descend",
+     "yaw": 0.25,
+     "big": 0.95,
+     "feet": 1420,
+     "keys": {
+      "mode": "skitter",
+      "x": 690,
+      "to": 1180,
+      "at": 0.7,
+      "floor": 1335
+     }
+    }
+   ]
+  },
+  {
+   "say": "It was never his back. It was his ankles.",
+   "min": 1.7,
+   "noTag": true,
+   "texts": [
+    {
+     "text": "IT WAS NEVER",
+     "y": 470,
+     "px": 100,
+     "w": 900
+    },
+    {
+     "text": "HIS BACK.",
+     "y": 585,
+     "px": 100,
+     "w": 900,
+     "color": "red"
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_heelsup",
+     "mode": "fixed",
+     "t": 1.0,
+     "yaw": 0.0,
+     "big": 1.1,
+     "feet": 1380,
+     "desat": true,
+     "rings": {
+      "x": 440,
+      "y": 1265,
+      "color": "red",
+      "r": 40,
+      "grow": 80
+     },
+     "heelArrow": {
+      "x": 370,
+      "y": 1225
+     }
+    }
+   ]
+  },
+  {
+   "say": "Success. Of a kind.",
+   "min": 1.5,
+   "noTag": true,
+   "texts": [
+    {
+     "text": "SUCCESS.",
+     "y": 470,
+     "px": 110,
+     "w": 900
+    },
+    {
+     "text": "OF A KIND.",
+     "y": 585,
+     "px": 80,
+     "w": 900,
+     "color": "mute"
+    }
+   ],
+   "pills": [
+    {
+     "text": "FLOOR SCORE: 0/10",
+     "y": 700,
+     "color": "amber",
+     "px": 56,
+     "at": 0.4
+    }
+   ],
+   "shots": [
+    {
+     "fig": "r_bridge",
+     "mode": "fixed",
+     "t": 0.0,
+     "yaw": 0.3,
+     "big": 1.1,
+     "feet": 1380,
+     "keys": {
+      "mode": "held",
+      "x": 420,
+      "y": 1060
+     }
+    }
+   ]
+  },
+  {
+   "say": "Tomorrow: getting back up.",
+   "min": 1.5,
+   "noTag": true,
+   "pills": [
+    {
+     "text": "EP 2: GETTING BACK UP",
+     "y": 520,
+     "color": "coal",
+     "px": 72
+    }
+   ],
+   "shots": [
+    {
+     "fig": "r_bridge",
+     "mode": "fixed",
+     "t": 0.0,
+     "yaw": 0.3,
+     "big": 1.1,
+     "feet": 1380,
+     "keys": {
+      "mode": "held",
+      "x": 420,
+      "y": 1060
+     }
+    }
+   ]
+  }
+ ]
+}

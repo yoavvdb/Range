@@ -41,7 +41,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       x.save(); x.translate(540, 1000); x.scale(zoom, zoom); x.translate(-540, -1000);
       // the shot playing now
       const shots = sc.shots, k = shots.filter((sh) => ls >= (sh.from || 0) * dur).length - 1, sh = shots[Math.max(0, k)], st = ls - (sh.from || 0) * dur, sd = ((shots[k + 1]?.from ?? 1) - (sh.from || 0)) * dur;
-      let t = sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
+      let t = sh.mode === "fixed" ? sh.t : sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
       const yaw = (sh.yaw ?? 0.6) + (sh.orbit || 0) * st + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
       if (sh.rings) { const R = sh.rings, q = (s * 2.2) % 1, rgb = R.color === "green" ? "63,168,98" : "229,72,26";
         [0, 0.5].forEach((o) => { const r = (R.r ?? 50) + ((q + o) % 1) * (R.grow ?? 150); x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
@@ -58,9 +58,18 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
           if (g.label) { font(800, 36); x.fillStyle = COL.coal; x.textAlign = "left"; x.fillText(g.label, cx - 82, cy - 150); }
           x.globalAlpha = 1; }); }
       if (!sh.grid) {
+      if (sh.desat) x.filter = "grayscale(1) brightness(1.05)";
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
-      x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S);
+      x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S); x.filter = "none";
       }
+      // Kevin's keys: a drawn prop that falls, lies on the floor, skitters away, or is held up
+      if (sh.keys) { const K = sh.keys, fl = K.floor ?? 1285; let kx = K.x, ky = fl, rot = 0.4;
+        if (K.mode === "fall") { const q = cl(st / 0.35); ky = K.from + (fl - K.from) * q * q - (q >= 1 ? Math.abs(Math.sin(Math.min(1, (st - 0.35) / 0.3) * Math.PI)) * 40 * (1 - cl((st - 0.35) / 0.3)) : 0); rot = 0.4 + st * 6 * (1 - q); }
+        if (K.mode === "skitter") { const q = ease((st - (K.at || 0)) / 0.45); kx = K.x + (K.to - K.x) * q; rot = 0.4 + q * 9; }
+        if (K.mode === "held") { kx = K.x; ky = K.y + Math.sin(s * 6) * 6; rot = -0.3; }
+        x.save(); x.translate(kx, ky); x.rotate(rot); x.lineWidth = 7; x.strokeStyle = "#8A8F96"; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.stroke();
+        [[0.3, "#C9A24A"], [-0.5, "#9BA3AD"]].forEach(([a, c]) => { x.save(); x.rotate(a); x.fillStyle = c; x.beginPath(); x.roundRect(14, -9, 26, 18, 5); x.fill(); x.fillRect(38, -4, 44, 8);
+          x.fillRect(64, 4, 6, 8); x.fillRect(74, 4, 6, 6); x.restore(); }); x.restore(); }
       if (sh.arrow) { const A = sh.arrow, a = ease((st - 0.15) / 0.3), x2 = A.x1 + (A.x2 - A.x1) * a, y2 = A.y1 + (A.y2 - A.y1) * a, ang = Math.atan2(y2 - A.y1, x2 - A.x1);
           x.strokeStyle = COL.red; x.fillStyle = COL.red; x.lineWidth = 12; x.lineCap = "round"; x.beginPath(); x.moveTo(A.x1, A.y1); x.lineTo(x2, y2); x.stroke();
           if (a > 0.2) { x.beginPath(); x.moveTo(x2 + Math.cos(ang) * 26, y2 + Math.sin(ang) * 26); x.lineTo(x2 + Math.cos(ang + 2.4) * 30, y2 + Math.sin(ang + 2.4) * 30); x.lineTo(x2 + Math.cos(ang - 2.4) * 30, y2 + Math.sin(ang - 2.4) * 30); x.fill(); } }
@@ -80,6 +89,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
         x.fillStyle = left < 3 ? COL.red : COL.amber; x.beginPath(); x.roundRect(60, TT.y, Math.max(18, 790 * k2), 18, 9); x.fill();
         font(800, 72); x.textAlign = "left"; x.fillStyle = sc.bg === "coal" ? COL.bone : COL.coal; x.fillText(String(Math.ceil(left - 1e-6)), 60, TT.y + 92);
         if (TT.tag) { font(800, 34); x.textAlign = "right"; x.fillStyle = sc.bg === "coal" ? COL.bone : COL.mute; x.fillText(TT.tag, 850, TT.y + 76); } }
+      if (spec.badge) pill(spec.badge, 1);
       if (spec.tag && !sc.noTag) txt({ text: spec.tag, y: spec.tagY ?? 290, px: 44, w: 800, color: "mute" });
       (sc.texts || []).forEach((o) => txt(o, o.at ? ease((ls - o.at) / 0.15) : 1));
       (sh.texts || []).forEach((o) => txt(o, o.at ? ease((st - o.at) / 0.15) : 1));

@@ -45,6 +45,32 @@ def music(secs, sfx):
     def buzz(): return np.sign(np.sin(2 * np.pi * 110 * t(0.4))) * env(0.4, 0.005, 0.4) * 0.5
     def ding(): tt = t(1.0); return (np.sin(2 * np.pi * 1318.5 * tt) + 0.5 * np.sin(2 * np.pi * 2637 * tt)) * env(1.0, 0.002, 0.8)
     def rise(): d = 1.2; tt = t(d); return np.sin(2 * np.pi * (300 + 900 * tt / d) * tt) * (tt / d) * 0.6
-    for name, fn, g in [("impact", impact, 1.0), ("whoosh", whoosh, 0.6), ("buzz", buzz, 0.5), ("ding", ding, 0.45), ("rise", rise, 0.35)]:
+    def clink():  # keys hitting the floor: bright metal partials, two small bounces
+        out = np.zeros(int(SR * 0.6))
+        for k, (at, amp) in enumerate([(0, 1.0), (0.11, 0.5), (0.19, 0.25)]):
+            tt = t(0.3); sig = sum(np.sin(2 * np.pi * f * tt) for f in (2400, 3150, 4700, 6100)) * np.exp(-tt * 28) * amp
+            i = int(at * SR); out[i:i + len(sig)] += sig[: len(out) - i]
+        return out / 3
+    def creak():  # a slow, rough creak
+        d = 0.7; tt = t(d); f = 90 + 40 * np.sin(2 * np.pi * 1.3 * tt)
+        saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
+        return saw * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 23 * tt))) * np.sin(np.pi * tt / d) * 0.5
+    def thud(): d = 0.4; tt = t(d); return np.sin(2 * np.pi * (60 + 80 * np.exp(-tt * 25)) * tt) * env(d, 0.002, 0.3) + rng.standard_normal(len(tt)) * env(d, 0.001, 0.05) * 0.4
+    def skitter():
+        out = np.zeros(int(SR * 0.5))
+        for k in range(7):
+            sig = clink()[: int(SR * 0.08)] * (0.6 ** k); i = int(k * 0.06 * SR); out[i:i + len(sig)] += sig[: len(out) - i]
+        return out
+    def scratch():  # record scratch: filtered noise with a fast pitch swoop
+        d = 0.35; tt = t(d); n = np.convolve(rng.standard_normal(len(tt)), np.ones(6) / 6, "same")
+        return n * np.sin(2 * np.pi * (400 - 300 * tt / d) * tt) * np.sin(np.pi * tt / d) * 1.4
+    def fanfare():  # three rising notes
+        out = np.zeros(int(SR * 0.9))
+        for k, f in enumerate((523.25, 659.25, 783.99)):
+            tt = t(0.45 if k == 2 else 0.2); sig = (np.sin(2 * np.pi * f * tt) + 0.4 * np.sin(4 * np.pi * f * tt)) * env(len(tt) / SR, 0.005, len(tt) / SR)
+            i = int(k * 0.16 * SR); out[i:i + len(sig)] += sig[: len(out) - i]
+        return out * 0.6
+    for name, fn, g in [("clink", clink, 0.7), ("creak", creak, 0.6), ("thud", thud, 0.8), ("skitter", skitter, 0.6),
+                        ("scratch", scratch, 0.6), ("fanfare", fanfare, 0.5), ("impact", impact, 1.0), ("whoosh", whoosh, 0.6), ("buzz", buzz, 0.5), ("ding", ding, 0.45), ("rise", rise, 0.35)]:
         for at in sfx.get(name, []): put(fn(), at, g)
     return mix / max(1e-9, np.max(np.abs(mix)))

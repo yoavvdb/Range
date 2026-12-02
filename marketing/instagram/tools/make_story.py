@@ -60,6 +60,8 @@ print("followers", spec["followers"], "/", spec.get("goal", 1000))
 cut = t[1:]
 if TIPS:  # a whoosh on every numbered cut so the structure can be heard, a ding on the payoff
     spec["sfx"] = {"impact": [0.0], "whoosh": [c - 0.05 for c in cut], "ding": [t[-1] + 0.6]}
+    if "sfx_scene" in spec:  # sound effects placed per scene: {"name": [[scene, offset], ...]}, replacing the defaults
+        spec["sfx"] = {k: [t[i] + o for i, o in v] for k, v in spec["sfx_scene"].items()}
 else:
     spec["sfx"] = {"impact": [0.0], "beat_from": 0.55, "whoosh": [c - 0.05 for c in cut],
                    "buzz": [0.35], "ding": [t[2] + spec["score"]["at"], t[4] + spec["win"]["countAt"] + 0.7], "rise": [t[4] - 1.2]}
