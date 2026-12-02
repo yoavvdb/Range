@@ -51,6 +51,7 @@ def rot(name, x=0, y=0, z=0):
 rot("upperleg01.L", -70); rot("upperleg01.R", -70); rot("lowerleg01.L", 110); rot("lowerleg01.R", 110)
 rot("upperarm01.R", 60, 0, 60)
 rot("upperarm01.L", -30, 0, -30)
+rot("head", 0, float(os.environ.get("HEADY", "0")), float(os.environ.get("HEADZ", "28")))
 bpy.ops.object.mode_set(mode="OBJECT")
 rig.rotation_euler = (math.radians(-90), 0, math.radians(90)); rig.location = (0, 0, 0.04)
 
@@ -61,28 +62,30 @@ for bn in ("root","spine05","spine03","spine01","neck01","head","pelvis.L","wris
 def mat(name, col, metal, rough):
     m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes["Principled BSDF"]
     bs.inputs["Base Color"].default_value = (*col, 1); bs.inputs["Metallic"].default_value = metal; bs.inputs["Roughness"].default_value = rough; return m
-silver, brass, orange = mat("silver", (0.85, 0.86, 0.88), 1, 0.22), mat("brass", (0.85, 0.65, 0.3), 1, 0.25), mat("fob", (1.0, 0.33, 0.05), 0, 0.45)
+silver, brass, orange = mat("silver", (0.7, 0.71, 0.74), 1, 0.35), mat("brass", (0.8, 0.58, 0.25), 1, 0.35), mat("fob", (1.0, 0.33, 0.05), 0, 0.45)
 keys = bpy.data.objects.new("keys", None); bpy.context.collection.objects.link(keys)
 def part(obj, m):
     obj.data.materials.append(m); obj.parent = keys
-bpy.ops.mesh.primitive_torus_add(major_radius=0.016, minor_radius=0.0022, location=(0, 0, 0)); part(bpy.context.object, silver)
-for i, (ang, m) in enumerate([(-25, silver), (5, brass), (35, silver)]):
-    r = math.radians(ang); cx, cz = math.sin(r) * 0.05, -math.cos(r) * 0.05
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, 0.002 * i, cz)); k = bpy.context.object; k.scale = (0.011, 0.0015, 0.032); k.rotation_euler = (0, r, 0); part(k, m)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=0.003, location=(math.sin(r) * 0.025, 0.002 * i, -math.cos(r) * 0.025), rotation=(math.radians(90), 0, 0)); part(bpy.context.object, m)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.005, -0.004, -0.04)); fob = bpy.context.object; fob.scale = (0.022, 0.006, 0.04); fob.rotation_euler = (0, math.radians(-50), 0)
-bev = fob.modifiers.new("b", "BEVEL"); bev.width = 0.006; bev.segments = 4; part(fob, orange)
+bpy.ops.mesh.primitive_torus_add(major_radius=0.014, minor_radius=0.0018, location=(0, 0, 0), rotation=(math.radians(90), 0, 0)); part(bpy.context.object, silver)
+for i, (ang, m) in enumerate([(-28, silver), (0, brass), (26, silver)]):
+    r = math.radians(ang); d = lambda L: (math.sin(r) * L, 0.003 * i, -0.014 - math.cos(r) * L)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.011, depth=0.0025, location=d(0.012), rotation=(math.radians(90), 0, 0)); part(bpy.context.object, m)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=d(0.042)); k = bpy.context.object; k.scale = (0.0065, 0.0018, 0.042); k.rotation_euler = (0, -r, 0); part(k, m)
+    for t in range(3):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=d(0.032 + t * 0.011)); tt = bpy.context.object; tt.scale = (0.009, 0.0016, 0.004); tt.rotation_euler = (0, -r, 0); part(tt, m)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.004, -0.004, -0.028)); fob = bpy.context.object; fob.scale = (0.011, 0.005, 0.02); fob.rotation_euler = (0, math.radians(-12), 0)
+bev = fob.modifiers.new("b", "BEVEL"); bev.width = 0.004; bev.segments = 3; part(fob, orange)
 bpy.context.view_layer.update()
 fb = next((pb[n] for n in ("finger3-2.R","finger3-1.R","wrist.R") if n in pb)); hand = rig.matrix_world @ fb.head
 print("KEYBONE", fb.name)
-keys.location = (hand[0], hand[1], hand[2] + 0.01); keys.rotation_euler = (0, 0, math.radians(35)); keys.scale = (2.0, 2.0, 2.0)
+keys.location = (hand[0] + 0.06, hand[1] + 0.03, hand[2] + 0.02); keys.rotation_euler = (0, 0, math.radians(-30)); keys.scale = (1.5, 1.5, 1.5)
 
 # --- floor, sofa, light
-bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, 0)); floor = bpy.context.object
+bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); floor = bpy.context.object
 fm = bpy.data.materials.new("floor"); fm.use_nodes = True; nt = fm.node_tree; b = nt.nodes["Principled BSDF"]
 def tex(path, cs="sRGB"):
     n = nt.nodes.new("ShaderNodeTexImage"); n.image = bpy.data.images.load(path); n.image.colorspace_settings.name = cs
-    m = nt.nodes.new("ShaderNodeMapping"); m.inputs["Scale"].default_value = (4, 4, 4); c = nt.nodes.new("ShaderNodeTexCoord")
+    m = nt.nodes.new("ShaderNodeMapping"); m.inputs["Scale"].default_value = (13.3, 13.3, 13.3); c = nt.nodes.new("ShaderNodeTexCoord")
     nt.links.new(c.outputs["UV"], m.inputs["Vector"]); nt.links.new(m.outputs["Vector"], n.inputs["Vector"]); return n
 hsv = nt.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Value"].default_value = 0.8
 nt.links.new(tex(PH + "floor_Diffuse.jpg").outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], b.inputs["Base Color"])
@@ -91,19 +94,19 @@ nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(tex(PH + "floor_nor_gl.jp
 floor.data.materials.append(fm)
 with bpy.data.libraries.load(PH + "sofa_02.blend", link=False) as (src, dst): dst.objects = src.objects
 for o in dst.objects:
-    if o: bpy.context.collection.objects.link(o); o.location = (o.location[0] - 1.3, o.location[1] + 1.15, o.location[2])
+    if o: bpy.context.collection.objects.link(o); o.location = (o.location[0] - 1.3, o.location[1] - 1.15, o.location[2]); o.rotation_euler[2] += math.pi
 world = bpy.data.worlds.new("w"); scn.world = world; world.use_nodes = True; wn = world.node_tree
 env = wn.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(PH + "lebombo_2k.hdr")
 wn.links.new(env.outputs["Color"], wn.nodes["Background"].inputs["Color"]); wn.nodes["Background"].inputs["Strength"].default_value = 0.45
 bpy.ops.object.light_add(type="SUN", location=(0, 0, 3)); L = bpy.context.object; L.data.energy = 4.5; L.data.angle = math.radians(2); L.data.color = (1.0, 0.86, 0.68)
-L.rotation_euler = (math.radians(68), 0, math.radians(-125))
+L.rotation_euler = (math.radians(68), 0, math.radians(125))
 
 # --- camera: low, three-quarter, looking down at him
-bpy.ops.object.camera_add(location=(-0.6, -1.35, 1.25)); cam = bpy.context.object; cam.data.lens = 27; scn.camera = cam
+bpy.ops.object.camera_add(location=(-0.78, 0.72, 1.4)); cam = bpy.context.object; cam.data.lens = 35; scn.camera = cam
 tgt = bpy.data.objects.new("tgt", None); from mathutils import Vector
 body = [o for o in bpy.data.objects if o.name == "Human"][0]; dg = bpy.context.evaluated_depsgraph_get(); me = body.evaluated_get(dg).to_mesh()
 vs = [body.matrix_world @ v.co for v in me.vertices]; ctr = sum(vs, Vector()) / len(vs); print("BODY", [round(min(v[i] for v in vs),2) for i in range(3)], [round(max(v[i] for v in vs),2) for i in range(3)])
-tgt.location = (ctr[0] - 0.08, ctr[1] + 0.1, ctr[2] + 0.1); bpy.context.collection.objects.link(tgt)
+tgt.location = (ctr[0] - 0.42, ctr[1] - 0.18, ctr[2] + 0.12); bpy.context.collection.objects.link(tgt)
 c = cam.constraints.new("TRACK_TO"); c.target = tgt; c.track_axis = "TRACK_NEGATIVE_Z"; c.up_axis = "UP_Y"
 cam.data.dof.use_dof = True; cam.data.dof.focus_object = tgt; cam.data.dof.aperture_fstop = 4
 
