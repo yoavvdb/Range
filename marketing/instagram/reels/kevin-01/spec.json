@@ -2,7 +2,7 @@
  "poses": "../../assets/poses.js",
  "music": "lofi-hiphop",
  "speed": 1.08,
- "end_hold": 0.3,
+ "end_hold": 0.1,
  "badge": {
   "text": "EP 1 \u00b7 KEVIN VS. HIS BODY",
   "y": 300,
@@ -15,6 +15,10 @@
    [
     0,
     0.3
+   ],
+   [
+    -1,
+    -0.15
    ]
   ],
   "creak": [
@@ -26,30 +30,24 @@
   "thud": [
    [
     2,
-    0.6
-   ]
-  ],
-  "skitter": [
-   [
-    3,
-    0.75
+    1.3
    ]
   ],
   "scratch": [
    [
-    4,
+    3,
     0.0
    ]
   ],
   "ding": [
    [
-    4,
+    3,
     1.3
    ]
   ],
   "fanfare": [
    [
-    5,
+    4,
     0.3
    ]
   ],
@@ -61,31 +59,29 @@
    [
     2,
     -0.05
-   ],
-   [
-    3,
-    -0.05
    ]
   ]
  },
  "scenes": [
   {
-   "say": "Kevin, thirty-four, versus his keys.",
-   "min": 1.6,
+   "say": [
+    "Kevin, thirty-four, versus his keys.",
+    "You'd lose too."
+   ],
+   "min": 2.6,
    "noTag": true,
-   "texts": [
+   "pills": [
     {
      "text": "KEVIN, 34,",
      "y": 470,
-     "px": 110,
-     "w": 900
+     "color": "coal",
+     "px": 84
     },
     {
      "text": "VS. HIS KEYS",
-     "y": 590,
-     "px": 110,
-     "w": 900,
-     "color": "red"
+     "y": 600,
+     "color": "red",
+     "px": 84
     }
    ],
    "shots": [
@@ -98,9 +94,25 @@
      "feet": 1420,
      "keys": {
       "mode": "fall",
-      "x": 690,
+      "x": 700,
       "from": 620,
-      "floor": 1335
+      "floor": 1335,
+      "scale": 2
+     }
+    },
+    {
+     "fig": "r_hinge",
+     "mode": "fixed",
+     "t": 0.0,
+     "yaw": 0.25,
+     "big": 2.4,
+     "feet": 1520,
+     "from": 0.5,
+     "keys": {
+      "mode": "floor",
+      "x": 640,
+      "floor": 1330,
+      "scale": 3.2
      }
     }
    ]
@@ -122,23 +134,28 @@
      "fig": "r_hinge",
      "mode": "stuck",
      "to": 0.62,
-     "yaw": 0.25,
+     "yaw": 0.6,
      "big": 0.95,
      "feet": 1420,
      "zones": [
       "lowback"
      ],
+     "strain": {
+      "x": 455,
+      "y": 995
+     },
      "keys": {
       "mode": "floor",
-      "x": 690,
-      "floor": 1335
+      "x": 720,
+      "floor": 1335,
+      "scale": 2
      }
     }
    ]
   },
   {
    "say": "He tries the squat. His ankles decline.",
-   "min": 1.5,
+   "min": 2.2,
    "noTag": true,
    "pills": [
     {
@@ -160,46 +177,25 @@
       "ankles",
       "calves"
      ],
+     "tip": {
+      "at": 0.9,
+      "dur": 0.4,
+      "angle": -0.52,
+      "x": 430,
+      "y": 1270
+     },
      "keys": {
       "mode": "floor",
-      "x": 740,
-      "floor": 1285
-     }
-    }
-   ]
-  },
-  {
-   "say": "",
-   "min": 1.5,
-   "noTag": true,
-   "pills": [
-    {
-     "text": "PLAN C: THE FOOT",
-     "y": 480,
-     "color": "red",
-     "px": 84
-    }
-   ],
-   "shots": [
-    {
-     "fig": "kv_foot",
-     "mode": "descend",
-     "yaw": 0.25,
-     "big": 0.95,
-     "feet": 1420,
-     "keys": {
-      "mode": "skitter",
-      "x": 690,
-      "to": 1180,
-      "at": 0.7,
-      "floor": 1335
+      "x": 780,
+      "floor": 1285,
+      "scale": 2
      }
     }
    ]
   },
   {
    "say": "It was never his back. It was his ankles.",
-   "min": 1.7,
+   "min": 2.4,
    "noTag": true,
    "texts": [
     {
@@ -213,7 +209,16 @@
      "y": 585,
      "px": 100,
      "w": 900,
-     "color": "red"
+     "color": "red",
+     "until": 1.3
+    },
+    {
+     "text": "IT WAS HIS ANKLES.",
+     "y": 585,
+     "px": 88,
+     "w": 900,
+     "color": "red",
+     "at": 1.3
     }
    ],
    "shots": [
@@ -225,6 +230,11 @@
      "big": 1.1,
      "feet": 1380,
      "desat": true,
+     "push": {
+      "x": 440,
+      "y": 1265,
+      "to": 1.15
+     },
      "rings": {
       "x": 440,
       "y": 1265,
@@ -278,21 +288,22 @@
      "keys": {
       "mode": "held",
       "x": 420,
-      "y": 1060
+      "y": 1060,
+      "scale": 1.6
      }
     }
    ]
   },
   {
    "say": "Tomorrow: getting back up.",
-   "min": 1.5,
+   "min": 1.2,
    "noTag": true,
    "pills": [
     {
      "text": "EP 2: GETTING BACK UP",
      "y": 520,
      "color": "coal",
-     "px": 72
+     "px": 66
     }
    ],
    "shots": [
@@ -306,7 +317,8 @@
      "keys": {
       "mode": "held",
       "x": 420,
-      "y": 1060
+      "y": 1060,
+      "scale": 1.6
      }
     }
    ]

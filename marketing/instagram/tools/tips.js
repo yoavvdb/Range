@@ -58,16 +58,23 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
           if (g.label) { font(800, 36); x.fillStyle = COL.coal; x.textAlign = "left"; x.fillText(g.label, cx - 82, cy - 150); }
           x.globalAlpha = 1; }); }
       if (!sh.grid) {
+      x.save();
+      if (sh.push) { const P = sh.push, z = 1 + (P.to - 1) * cl(st / sd); x.translate(P.x, P.y); x.scale(z, z); x.translate(-P.x, -P.y); }
+      if (sh.tip) { const P = sh.tip, a = io((st - P.at) / (P.dur || 0.4)) * P.angle; x.translate(P.x, P.y); x.rotate(a); x.translate(-P.x, -P.y); }
       if (sh.desat) x.filter = "grayscale(1) brightness(1.05)";
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
       x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S); x.filter = "none";
+      if (sh.strain) { const G = sh.strain; x.strokeStyle = COL.red; x.lineWidth = 9; x.lineCap = "round"; const w = Math.sin(s * 25) * 3;
+        [[-30, -40, -50, -85], [0, -45, 0, -95], [30, -40, 50, -85]].forEach(([a1, b1, a2, b2]) => { x.beginPath(); x.moveTo(G.x + a1 + w, G.y + b1); x.lineTo(G.x + a2 + w, G.y + b2); x.stroke(); });
+        x.fillStyle = "rgba(229,72,26,.35)"; x.beginPath(); x.ellipse(G.x, G.y, 70, 45, 0, 0, 7); x.fill(); }
+      x.restore();
       }
       // Kevin's keys: a drawn prop that falls, lies on the floor, skitters away, or is held up
       if (sh.keys) { const K = sh.keys, fl = K.floor ?? 1285; let kx = K.x, ky = fl, rot = 0.4;
         if (K.mode === "fall") { const q = cl(st / 0.35); ky = K.from + (fl - K.from) * q * q - (q >= 1 ? Math.abs(Math.sin(Math.min(1, (st - 0.35) / 0.3) * Math.PI)) * 40 * (1 - cl((st - 0.35) / 0.3)) : 0); rot = 0.4 + st * 6 * (1 - q); }
         if (K.mode === "skitter") { const q = ease((st - (K.at || 0)) / 0.45); kx = K.x + (K.to - K.x) * q; rot = 0.4 + q * 9; }
         if (K.mode === "held") { kx = K.x; ky = K.y + Math.sin(s * 6) * 6; rot = -0.3; }
-        x.save(); x.translate(kx, ky); x.rotate(rot); x.lineWidth = 7; x.strokeStyle = "#8A8F96"; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.stroke();
+        x.save(); x.translate(kx, ky); x.rotate(rot); x.scale(K.scale || 1, K.scale || 1); x.lineWidth = 7; x.strokeStyle = "#8A8F96"; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.stroke();
         [[0.3, "#C9A24A"], [-0.5, "#9BA3AD"]].forEach(([a, c]) => { x.save(); x.rotate(a); x.fillStyle = c; x.beginPath(); x.roundRect(14, -9, 26, 18, 5); x.fill(); x.fillRect(38, -4, 44, 8);
           x.fillRect(64, 4, 6, 8); x.fillRect(74, 4, 6, 6); x.restore(); }); x.restore(); }
       if (sh.arrow) { const A = sh.arrow, a = ease((st - 0.15) / 0.3), x2 = A.x1 + (A.x2 - A.x1) * a, y2 = A.y1 + (A.y2 - A.y1) * a, ang = Math.atan2(y2 - A.y1, x2 - A.x1);
@@ -91,9 +98,9 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
         if (TT.tag) { font(800, 34); x.textAlign = "right"; x.fillStyle = sc.bg === "coal" ? COL.bone : COL.mute; x.fillText(TT.tag, 850, TT.y + 76); } }
       if (spec.badge) pill(spec.badge, 1);
       if (spec.tag && !sc.noTag) txt({ text: spec.tag, y: spec.tagY ?? 290, px: 44, w: 800, color: "mute" });
-      (sc.texts || []).forEach((o) => txt(o, o.at ? ease((ls - o.at) / 0.15) : 1));
+      (sc.texts || []).forEach((o) => { if (o.until != null && ls >= o.until) return; txt(o, o.at ? ease((ls - o.at) / 0.15) : 1); });
       (sh.texts || []).forEach((o) => txt(o, o.at ? ease((st - o.at) / 0.15) : 1));
-      (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
+      (sc.pills || []).forEach((o) => { const t0 = T[si] + (o.at || 0); if (o.until != null && ls >= o.until) return; if (s >= t0) pill(o, pop(t0, o.at)); });
       (sh.pills || []).forEach((o) => { const t0 = T[si] + (sh.from || 0) * dur + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
       // an ask that stays on screen the whole Reel (most viewers never reach an end card)
       if (spec.persist) pill(spec.persist, 1);
