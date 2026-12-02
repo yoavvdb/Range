@@ -70,13 +70,14 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       x.restore();
       }
       // Kevin's keys: a drawn prop that falls, lies on the floor, skitters away, or is held up
-      if (sh.keys) { const K = sh.keys, fl = K.floor ?? 1285; let kx = K.x, ky = fl, rot = 0.4;
+      if (sh.keys) { x.save(); if (sh.push) { const P = sh.push, z = 1 + (P.to - 1) * cl(st / sd); x.translate(P.x, P.y); x.scale(z, z); x.translate(-P.x, -P.y); }
+        const K = sh.keys, fl = K.floor ?? 1285; let kx = K.x, ky = fl, rot = 0.4;
         if (K.mode === "fall") { const q = cl(st / 0.35); ky = K.from + (fl - K.from) * q * q - (q >= 1 ? Math.abs(Math.sin(Math.min(1, (st - 0.35) / 0.3) * Math.PI)) * 40 * (1 - cl((st - 0.35) / 0.3)) : 0); rot = 0.4 + st * 6 * (1 - q); }
         if (K.mode === "skitter") { const q = ease((st - (K.at || 0)) / 0.45); kx = K.x + (K.to - K.x) * q; rot = 0.4 + q * 9; }
         if (K.mode === "held") { kx = K.x; ky = K.y + Math.sin(s * 6) * 6; rot = -0.3; }
         x.save(); x.translate(kx, ky); x.rotate(rot); x.scale(K.scale || 1, K.scale || 1); x.lineWidth = 7; x.strokeStyle = "#8A8F96"; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.stroke();
         [[0.3, "#C9A24A"], [-0.5, "#9BA3AD"]].forEach(([a, c]) => { x.save(); x.rotate(a); x.fillStyle = c; x.beginPath(); x.roundRect(14, -9, 26, 18, 5); x.fill(); x.fillRect(38, -4, 44, 8);
-          x.fillRect(64, 4, 6, 8); x.fillRect(74, 4, 6, 6); x.restore(); }); x.restore(); }
+          x.fillRect(64, 4, 6, 8); x.fillRect(74, 4, 6, 6); x.restore(); }); x.restore(); x.restore(); }
       if (sh.arrow) { const A = sh.arrow, a = ease((st - 0.15) / 0.3), x2 = A.x1 + (A.x2 - A.x1) * a, y2 = A.y1 + (A.y2 - A.y1) * a, ang = Math.atan2(y2 - A.y1, x2 - A.x1);
           x.strokeStyle = COL.red; x.fillStyle = COL.red; x.lineWidth = 12; x.lineCap = "round"; x.beginPath(); x.moveTo(A.x1, A.y1); x.lineTo(x2, y2); x.stroke();
           if (a > 0.2) { x.beginPath(); x.moveTo(x2 + Math.cos(ang) * 26, y2 + Math.sin(ang) * 26); x.lineTo(x2 + Math.cos(ang + 2.4) * 30, y2 + Math.sin(ang + 2.4) * 30); x.lineTo(x2 + Math.cos(ang - 2.4) * 30, y2 + Math.sin(ang - 2.4) * 30); x.fill(); } }
