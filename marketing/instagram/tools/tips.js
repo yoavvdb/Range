@@ -104,6 +104,12 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       (sh.pills || []).forEach((o) => { const t0 = T[si] + (sh.from || 0) * dur + (o.at || 0); if (s >= t0) pill(o, pop(t0, o.at)); });
       // an ask that stays on screen the whole Reel (most viewers never reach an end card)
       if (spec.persist) pill(spec.persist, 1);
+      // VHS rewind: scanlines, a horizontal tear, and a colour split, for "30 seconds earlier"
+      if (sc.vhs) { const img = x.getImageData(0, 0, 1080, 1920); x.globalAlpha = 0.5; x.putImageData(img, 10, 0); x.globalCompositeOperation = "multiply";
+        x.fillStyle = "rgba(255,0,60,.25)"; x.fillRect(0, 0, 1080, 1920); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1;
+        x.fillStyle = "rgba(0,0,0,.12)"; for (let yy = 0; yy < 1920; yy += 6) x.fillRect(0, yy, 1080, 2);
+        const band = (f * 37) % 1920; x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(0, band, 1080, 40);
+        font(800, 44); x.fillStyle = "#fff"; x.textAlign = "left"; x.fillText("◀◀ REWIND", 70, 1380); }
       const cut = T.slice(1).map((tt) => s - tt).find((d) => d >= 0 && d < 0.07);
       if (cut != null) { x.fillStyle = `rgba(255,255,255,${0.35 * (1 - cut / 0.07)})`; x.fillRect(0, 0, 1080, 1920); }
       return c.toDataURL("image/png").split(",")[1];
