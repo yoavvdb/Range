@@ -25,9 +25,9 @@ for k, v in {"gender": 1.0, "age": 0.45, "muscle": 0.5, "weight": 0.62, "height"
     Props.set_value(k, v, entity_reference=h)
 TargetService.reapply_macro_details(h)
 import glob
-EXPR = {"eye-left-closure": 0.75, "eye-right-closure": 0.85, "eyebrows-left-inner-up": 0.9, "eyebrows-right-inner-up": 0.9,
-        "eyebrows-left-down": 0.3, "eyebrows-right-down": 0.3, "mouth-depression-retraction": 0.7, "mouth-open": 0.25,
-        "nose-left-elevation": 0.4, "nose-right-elevation": 0.4, "neck-platysma": 0.4}
+EXPR = {"eye-left-closure": 0.8, "eye-right-closure": 0.9, "eyebrows-left-down": 0.9, "eyebrows-right-down": 0.9,
+        "eyebrows-left-inner-up": 0.15, "eyebrows-right-inner-up": 0.15, "mouth-retraction": 0.8, "mouth-depression-retraction": 0.5,
+        "mouth-open": 0.1, "mouth-compression": 0.2, "nose-left-elevation": 0.7, "nose-right-elevation": 0.7, "neck-platysma": 0.6}
 if os.environ.get("FACE", "grimace") == "grimace":
     for name, w in EXPR.items():
         f = glob.glob(os.path.expanduser("~/.config/blender/4.2/extensions/user_default/mpfb/data/targets/expression/units/caucasian/" + name + ".target.gz"))
@@ -106,7 +106,7 @@ bpy.ops.object.camera_add(location=(-0.78, 0.72, 1.4)); cam = bpy.context.object
 tgt = bpy.data.objects.new("tgt", None); from mathutils import Vector
 body = [o for o in bpy.data.objects if o.name == "Human"][0]; dg = bpy.context.evaluated_depsgraph_get(); me = body.evaluated_get(dg).to_mesh()
 vs = [body.matrix_world @ v.co for v in me.vertices]; ctr = sum(vs, Vector()) / len(vs); print("BODY", [round(min(v[i] for v in vs),2) for i in range(3)], [round(max(v[i] for v in vs),2) for i in range(3)])
-tgt.location = (ctr[0] - 0.42, ctr[1] - 0.18, ctr[2] + 0.12); bpy.context.collection.objects.link(tgt)
+tgt.location = (ctr[0] - 0.42, ctr[1] - 0.28, ctr[2] + 0.12); bpy.context.collection.objects.link(tgt)
 c = cam.constraints.new("TRACK_TO"); c.target = tgt; c.track_axis = "TRACK_NEGATIVE_Z"; c.up_axis = "UP_Y"
 cam.data.dof.use_dof = True; cam.data.dof.focus_object = tgt; cam.data.dof.aperture_fstop = 4
 
