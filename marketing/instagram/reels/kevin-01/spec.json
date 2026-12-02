@@ -11,10 +11,34 @@
   "cx": 455
  },
  "sfx_scene": {
-  "clink": [
+  "scratch": [
    [
     0,
-    0.3
+    0.0
+   ]
+  ],
+  "whoosh": [
+   [
+    1,
+    0.0
+   ],
+   [
+    2,
+    -0.05
+   ],
+   [
+    3,
+    -0.05
+   ],
+   [
+    4,
+    -0.05
+   ]
+  ],
+  "clink": [
+   [
+    2,
+    0.25
    ],
    [
     -1,
@@ -23,67 +47,112 @@
   ],
   "creak": [
    [
-    1,
-    0.15
+    3,
+    0.3
    ]
   ],
   "thud": [
    [
-    2,
-    1.3
-   ]
-  ],
-  "scratch": [
-   [
-    3,
-    0.0
+    4,
+    2.4
    ]
   ],
   "ding": [
    [
-    3,
-    1.3
+    5,
+    0.9
    ]
   ],
   "fanfare": [
    [
-    4,
-    0.3
-   ]
-  ],
-  "whoosh": [
-   [
-    1,
-    -0.05
-   ],
-   [
-    2,
-    -0.05
+    6,
+    0.2
    ]
   ]
  },
  "scenes": [
   {
-   "say": [
-    "Kevin, thirty-four, versus his keys.",
-    "You'd lose too."
-   ],
-   "min": 2.6,
+   "say": "Yep, that's me. You're probably wondering how I got here.",
+   "say_at": 0.15,
+   "min": 3.0,
    "noTag": true,
    "pills": [
     {
-     "text": "KEVIN, 34,",
-     "y": 470,
+     "text": "KEVIN, 34",
+     "y": 720,
      "color": "coal",
-     "px": 84
-    },
-    {
-     "text": "VS. HIS KEYS",
-     "y": 600,
-     "color": "red",
-     "px": 84
+     "px": 52,
+     "cx": 620
     }
    ],
+   "shots": [
+    {
+     "fig": "r_bridge",
+     "mode": "fixed",
+     "t": 0.0,
+     "yaw": 0.3,
+     "big": 1.1,
+     "feet": 1380,
+     "keys": {
+      "mode": "held",
+      "x": 440,
+      "y": 830,
+      "scale": 2
+     },
+     "arrow": {
+      "x1": 600,
+      "y1": 750,
+      "x2": 520,
+      "y2": 930
+     }
+    }
+   ]
+  },
+  {
+   "say": "",
+   "min": 0.7,
+   "noTag": true,
+   "vhs": true,
+   "pills": [
+    {
+     "text": "30 SECONDS EARLIER",
+     "y": 520,
+     "color": "coal",
+     "px": 64
+    }
+   ],
+   "shots": [
+    {
+     "fig": "rg_heelsup",
+     "mode": "fixed",
+     "t": 1.0,
+     "yaw": 0.0,
+     "big": 1.1,
+     "feet": 1380,
+     "tip": {
+      "at": 0,
+      "dur": 0.3,
+      "angle": -0.52,
+      "x": 430,
+      "y": 1270,
+      "rev": true
+     }
+    },
+    {
+     "fig": "r_hinge",
+     "from": 0.5,
+     "mode": "reverse",
+     "to": 0.62,
+     "yaw": 0.6,
+     "big": 0.95,
+     "feet": 1420
+    }
+   ]
+  },
+  {
+   "say": "I dropped my keys.",
+   "min": 1.6,
+   "noTag": true,
    "shots": [
     {
      "fig": "r_hinge",
@@ -99,36 +168,13 @@
       "floor": 1335,
       "scale": 2
      }
-    },
-    {
-     "fig": "r_hinge",
-     "mode": "fixed",
-     "t": 0.0,
-     "yaw": 0.25,
-     "big": 2.4,
-     "feet": 1520,
-     "from": 0.5,
-     "keys": {
-      "mode": "floor",
-      "x": 640,
-      "floor": 1330,
-      "scale": 3.2
-     }
     }
    ]
   },
   {
-   "say": "",
-   "min": 1.5,
+   "say": "Bent down. My back filed a complaint.",
+   "min": 2.4,
    "noTag": true,
-   "pills": [
-    {
-     "text": "PLAN A: BEND",
-     "y": 480,
-     "color": "red",
-     "px": 84
-    }
-   ],
    "shots": [
     {
      "fig": "r_hinge",
@@ -154,17 +200,9 @@
    ]
   },
   {
-   "say": "He tries the squat. His ankles decline.",
-   "min": 2.2,
+   "say": "So I squatted. My ankles said absolutely not.",
+   "min": 3.0,
    "noTag": true,
-   "pills": [
-    {
-     "text": "PLAN B: SQUAT",
-     "y": 480,
-     "color": "red",
-     "px": 84
-    }
-   ],
    "shots": [
     {
      "fig": "rg_heelsup",
@@ -178,7 +216,7 @@
       "calves"
      ],
      "tip": {
-      "at": 0.9,
+      "at": 2.0,
       "dur": 0.4,
       "angle": -0.52,
       "x": 430,
@@ -194,39 +232,17 @@
    ]
   },
   {
-   "say": "It was never his back. It was his ankles.",
-   "min": 2.4,
+   "say": "Turns out it was never my back.",
+   "min": 2.2,
    "noTag": true,
-   "texts": [
-    {
-     "text": "IT WAS NEVER",
-     "y": 470,
-     "px": 100,
-     "w": 900,
-     "until": 1.3
-    },
-    {
-     "text": "HIS BACK.",
-     "y": 585,
-     "px": 100,
-     "w": 900,
-     "color": "red",
-     "until": 1.3
-    },
-    {
-     "text": "IT WAS HIS",
-     "y": 470,
-     "px": 100,
-     "w": 900,
-     "at": 1.3
-    },
+   "pills": [
     {
      "text": "ANKLES.",
-     "y": 585,
-     "px": 100,
-     "w": 900,
+     "y": 1150,
      "color": "red",
-     "at": 1.3
+     "px": 72,
+     "cx": 760,
+     "at": 0.9
     }
    ],
    "shots": [
@@ -258,60 +274,22 @@
    ]
   },
   {
-   "say": "Success. Of a kind.",
-   "min": 1.5,
+   "say": "Got the keys. Getting up? Tomorrow's problem.",
+   "min": 3.0,
    "noTag": true,
-   "texts": [
-    {
-     "text": "SUCCESS.",
-     "y": 470,
-     "px": 110,
-     "w": 900
-    },
-    {
-     "text": "OF A KIND.",
-     "y": 585,
-     "px": 80,
-     "w": 900,
-     "color": "mute"
-    }
-   ],
    "pills": [
     {
      "text": "FLOOR SCORE: 0/10",
-     "y": 700,
+     "y": 560,
      "color": "amber",
-     "px": 56,
-     "at": 0.4
-    }
-   ],
-   "shots": [
-    {
-     "fig": "r_bridge",
-     "mode": "fixed",
-     "t": 0.0,
-     "yaw": 0.3,
-     "big": 1.1,
-     "feet": 1380,
-     "keys": {
-      "mode": "held",
-      "x": 420,
-      "y": 1060,
-      "scale": 1.6
-     }
-    }
-   ]
-  },
-  {
-   "say": "Tomorrow: getting back up.",
-   "min": 1.2,
-   "noTag": true,
-   "pills": [
+     "px": 56
+    },
     {
      "text": "EP 2: GETTING BACK UP",
-     "y": 520,
+     "y": 680,
      "color": "coal",
-     "px": 66
+     "px": 60,
+     "at": 2.0
     }
    ],
    "shots": [
@@ -324,9 +302,9 @@
      "feet": 1380,
      "keys": {
       "mode": "held",
-      "x": 420,
-      "y": 1060,
-      "scale": 1.6
+      "x": 440,
+      "y": 830,
+      "scale": 2
      }
     }
    ]

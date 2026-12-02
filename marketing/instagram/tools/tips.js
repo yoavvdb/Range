@@ -41,7 +41,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       x.save(); x.translate(540, 1000); x.scale(zoom, zoom); x.translate(-540, -1000);
       // the shot playing now
       const shots = sc.shots, k = shots.filter((sh) => ls >= (sh.from || 0) * dur).length - 1, sh = shots[Math.max(0, k)], st = ls - (sh.from || 0) * dur, sd = ((shots[k + 1]?.from ?? 1) - (sh.from || 0)) * dur;
-      let t = sh.mode === "fixed" ? sh.t : sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
+      let t = sh.mode === "reverse" ? (sh.to ?? 1) * (1 - cl(st / sd)) : sh.mode === "fixed" ? sh.t : sh.mode === "stuck" ? (sh.to ?? 1) + Math.sin(s * 9) * 0.01 : sh.mode === "descend" ? io(st / 1.0) : sh.mode === "hold" ? 1 : 0.5 - 0.5 * Math.cos(st / Math.max(1.2, sd) * Math.PI * 2);
       const yaw = (sh.yaw ?? 0.6) + (sh.orbit || 0) * st + (sh.mode === "stuck" ? Math.sin(s * 70) * 0.03 : 0);
       if (sh.rings) { const R = sh.rings, q = (s * 2.2) % 1, rgb = R.color === "green" ? "63,168,98" : "229,72,26";
         [0, 0.5].forEach((o) => { const r = (R.r ?? 50) + ((q + o) % 1) * (R.grow ?? 150); x.strokeStyle = `rgba(${rgb},${1 - ((q + o) % 1)})`; x.lineWidth = 10; x.beginPath(); x.ellipse(R.x, R.y, r * 1.3, r * 0.45, 0, 0, 7); x.stroke(); }); }
@@ -60,7 +60,7 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       if (!sh.grid) {
       x.save();
       if (sh.push) { const P = sh.push, z = 1 + (P.to - 1) * cl(st / sd); x.translate(P.x, P.y); x.scale(z, z); x.translate(-P.x, -P.y); }
-      if (sh.tip) { const P = sh.tip, a = io((st - P.at) / (P.dur || 0.4)) * P.angle; x.translate(P.x, P.y); x.rotate(a); x.translate(-P.x, -P.y); }
+      if (sh.tip) { const P = sh.tip, q = io((st - P.at) / (P.dur || 0.4)), a = (P.rev ? 1 - q : q) * P.angle; x.translate(P.x, P.y); x.rotate(a); x.translate(-P.x, -P.y); }
       if (sh.desat) x.filter = "grayscale(1) brightness(1.05)";
       const S = Math.round(1040 * (sh.big ?? 0.96)), fc = FIG3D.renderTo(sh.fig, t, { zones: sh.zones || [], sides: false, guide: false }, S, S, yaw);
       x.drawImage(fc, 540 + (sh.dx || 0) - S / 2, (sh.feet ?? 1430) - S * 0.91, S, S); x.filter = "none";
