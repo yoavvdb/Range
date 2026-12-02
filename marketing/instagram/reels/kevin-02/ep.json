@@ -11,13 +11,14 @@
   "label": "GETTING UP",
   "y": 420,
   "cx": 440,
-  "until_beat": 8
+  "until_beat": 8,
+  "label0": "\u22121 FOR EVERY HAND"
  },
  "follow": {
   "text": "SCORE YOURSELF TOO",
   "y": 560,
   "from_beat": 1,
-  "to_beat": 6
+  "to_beat": 5
  },
  "beats": [
   {
@@ -161,10 +162,10 @@
     "g_stand_00"
    ],
    "push": [
-    1.04,
-    1.0,
+    1.15,
+    1.12,
     0.5,
-    0.35
+    0.0
    ],
    "say": "Up! Champion.",
    "sfx": {
@@ -203,47 +204,41 @@
    ],
    "push": [
     1.0,
-    1.0,
+    1.08,
     0.5,
-    0.4
+    0.15
    ],
-   "say": "Goal: no hands.",
-   "pill": {
-    "text": "NO HANDS = 5/5",
-    "y": 420,
-    "px": 62,
-    "color": "amber",
-    "cx": 440,
-    "at": 0.9,
-    "hold_beats": 0
-   },
+   "say": "Send this to someone scoring zero.",
+   "say_at": 0.15,
+   "tail": 0.08,
    "sfx": {
     "impact": [
      0.0
     ]
    },
-   "tail": 0.1
-  },
-  {
-   "frames": [
-    "i_sit_00"
+   "texts": [
+    {
+     "text": "NO HANDS = 5/5",
+     "y": 390,
+     "px": 110,
+     "color": "amber"
+    },
+    {
+     "text": "KEVIN: 0.5/5",
+     "y": 1360,
+     "px": 90,
+     "color": "red",
+     "at": 0.3
+    }
    ],
-   "push": [
-    1.0,
-    1.12,
-    0.5,
-    0.3
-   ],
-   "say": "Send this to someone scoring zero.",
    "pill": {
     "text": "SEND TO A ZERO",
-    "y": 420,
-    "px": 72,
+    "y": 520,
+    "px": 60,
     "color": "red",
     "cx": 440,
-    "at": 0.05
-   },
-   "tail": 0.12
+    "at": 0.15
+   }
   }
  ]
 }

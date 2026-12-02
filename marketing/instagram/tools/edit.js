@@ -48,14 +48,17 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
         const st = S.steps.filter((q) => s >= q.t).pop();
         const cx = S.cx ?? 440, k = st.t > 0 ? pop(st.t) : 1, num = `${st.v}/5`;
         x.save(); x.translate(cx, S.y); x.scale(k, k); x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
-        font(900, 40); x.lineWidth = 9; x.strokeStyle = COL.coal; x.strokeText(S.label, 0, -112); x.fillStyle = "#fff"; x.fillText(S.label, 0, -112);
+        font(900, 40); x.lineWidth = 9; x.strokeStyle = COL.coal; const first = S.steps.find((q) => q.delta), lab = S.label0 && (!first || s < first.t) ? S.label0 : S.label;
+        x.strokeText(lab, 0, -112); x.fillStyle = "#fff"; x.fillText(lab, 0, -112);
         font(900, 160); x.lineWidth = 18; x.strokeText(num, 0, 0); x.fillStyle = st.v === "5" ? COL.amber : COL.red; x.fillText(num, 0, 0);
         const half = x.measureText(num).width / 2; x.restore();
         if (st.delta && s - st.t < 0.9) { const a = 1 - Math.max(0, (s - st.t - 0.5) / 0.4); x.globalAlpha = a; font(900, 96); x.fillStyle = COL.red;
           x.textAlign = "left"; x.textBaseline = "middle"; x.lineWidth = 10; x.strokeStyle = "#fff"; const yy = S.y - ease((s - st.t) / 0.5) * 40;
-          x.strokeText(st.delta, cx + half + 24, yy); x.fillText(st.delta, cx + half + 24, yy); x.globalAlpha = 1; }
+          font(900, st.delta.length > 2 ? 72 : 96); const dx = Math.min(cx + half + 24, 840 - x.measureText(st.delta).width); x.strokeText(st.delta, dx, yy); x.fillText(st.delta, dx, yy); x.globalAlpha = 1; }
       }
       if (hit) { x.fillStyle = `rgba(229,72,26,${0.28 * (1 - (s - hit.t) / 0.15)})`; x.fillRect(0, 0, 1080, 1920); }
+      for (const o of E.texts || []) if (s >= o.from && s < (o.to ?? 1e9)) { let px = o.px || 90; font(900, px); while (x.measureText(o.text).width > (o.max || 780) && px > 30) font(900, (px -= 4));
+        const k = pop(o.from); x.save(); x.translate(o.cx ?? 440, o.y); x.scale(k, k); x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = px * 0.12; x.strokeStyle = COL.coal; x.strokeText(o.text, 0, 0); x.fillStyle = COL[o.color || "white"] || o.color; x.fillText(o.text, 0, 0); x.restore(); }
       for (const o of E.pills || []) if (s >= o.from && s < (o.to ?? 1e9)) pill(o, pop(o.from));
       // a quick white flash on every cut
       for (const q of E.beats) { const d = s - q.t; if (q.t > 0 && d >= 0 && d < 0.07) { x.fillStyle = `rgba(255,255,255,${0.3 * (1 - d / 0.07)})`; x.fillRect(0, 0, 1080, 1920); } }

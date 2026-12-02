@@ -45,7 +45,8 @@ for b in B:
 F = ep.get("follow")
 if F: pills.append({"text": F["text"], "y": F["y"], "px": F.get("px", 38), "color": F.get("color", "white"), "cx": F.get("cx", 440),
                     "from": B[F["from_beat"]]["_t"], "to": B[F["to_beat"]]["_t"] + B[F["to_beat"]]["_dur"]})
-edit = {"fps": 30, "seconds": secs, "beats": beats, "badge": ep.get("badge"), "pills": pills,
+texts = [{**o, "from": round(b["_t"] + o.get("at", 0), 2), "to": secs + 1} for b in B for o in b.get("texts", [])]
+edit = {"fps": 30, "seconds": secs, "beats": beats, "badge": ep.get("badge"), "pills": pills, "texts": texts,
         "score": {**ep["score"], "steps": steps, "until": B[ep["score"].get("until_beat", len(B))]["_t"] if ep["score"].get("until_beat") is not None else None}}
 ef = os.path.join(tmp, "edit.json"); json.dump(edit, open(ef, "w"))
 print("beats at", [b["t"] for b in beats], "total", secs, "s")
