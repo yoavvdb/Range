@@ -64,7 +64,7 @@ track = np.zeros(n); tr = np.frombuffer(raw, np.int16) / 32768.0; track[: len(tr
 fx = music(secs, {**sfx, "beat_from": secs + 1})
 mus = (track / max(1e-9, np.abs(track).max()) * 0.8 * (1 - 0.8 * env) + fx * 0.5) * 0.6
 mix = mus + vo * 0.95; mix = mix / max(1e-9, np.abs(mix).max()) * 0.92
-fz = int(SR * 0.25); mix[-fz:] *= np.linspace(1, 0, fz)
+fz = int(SR * 0.06); mix[-fz:] *= np.linspace(1, 0, fz)
 wav = os.path.join(tmp, "a.wav")
 with wave.open(wav, "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.stack([mix, mix], 1) * 32767).astype(np.int16).tobytes())

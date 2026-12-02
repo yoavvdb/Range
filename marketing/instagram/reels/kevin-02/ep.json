@@ -1,21 +1,21 @@
 {
- "speed": 1.2,
+ "speed": 1.3,
  "voice": "bm_george",
  "music": "lofi-hiphop",
  "badge": {
   "text": "EP 2 \u00b7 KEVIN VS. HIS BODY",
-  "y": 268,
+  "y": 250,
   "cx": 440
  },
  "score": {
-  "label": "GETTING UP:",
-  "y": 380,
+  "label": "GETTING UP",
+  "y": 420,
   "cx": 440,
   "until_beat": 8
  },
  "follow": {
-  "text": "FOLLOW FOR EP 3",
-  "y": 488,
+  "text": "SCORE YOURSELF TOO",
+  "y": 560,
   "from_beat": 1,
   "to_beat": 6
  },
@@ -36,7 +36,8 @@
     "creak": [
      0.0
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -56,7 +57,8 @@
     "whoosh": [
      -0.05
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -69,7 +71,7 @@
     0.6
    ],
    "say": "Hand.",
-   "min": 0.85,
+   "min": 0.75,
    "score": "4",
    "delta": "-1",
    "sfx": {
@@ -82,7 +84,8 @@
     "ding": [
      0.45
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -95,14 +98,15 @@
     0.5
    ],
    "say": "Knee.",
-   "min": 0.85,
+   "min": 0.75,
    "score": "3",
    "delta": "-1",
    "sfx": {
     "thud": [
      0.1
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -121,7 +125,8 @@
     "creak": [
      0.1
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -148,7 +153,8 @@
     "whoosh": [
      0.5
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -168,7 +174,9 @@
     "scratch": [
      -0.15
     ]
-   }
+   },
+   "tail": 0.1,
+   "min": 0.8
   },
   {
    "frames": [
@@ -186,7 +194,8 @@
     "ding": [
      0.6
     ]
-   }
+   },
+   "tail": 0.6
   },
   {
    "frames": [
@@ -201,7 +210,7 @@
    "say": "Goal: no hands.",
    "pill": {
     "text": "NO HANDS = 5/5",
-    "y": 380,
+    "y": 420,
     "px": 62,
     "color": "amber",
     "cx": 440,
@@ -212,7 +221,8 @@
     "impact": [
      0.0
     ]
-   }
+   },
+   "tail": 0.1
   },
   {
    "frames": [
@@ -224,16 +234,16 @@
     0.5,
     0.3
    ],
-   "say": "Your turn. Comment your score.",
+   "say": "Send this to someone scoring zero.",
    "pill": {
-    "text": "YOUR SCORE?",
-    "y": 380,
-    "px": 66,
+    "text": "SEND TO A ZERO",
+    "y": 420,
+    "px": 72,
     "color": "red",
     "cx": 440,
     "at": 0.05
    },
-   "tail": 0.5
+   "tail": 0.12
   }
  ]
 }

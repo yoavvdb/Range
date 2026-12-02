@@ -32,7 +32,8 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       if (n > 1) { const k = Math.floor(ls * (bt.burst || 12)); fi = bt.loop ? [...Array(n).keys(), ...[...Array(n).keys()].reverse().slice(1, -1)][k % (2 * n - 2)] : Math.min(n - 1, k); }
       const im = IM[bt.frames[fi]];
       const [s0, s1, cx, cy] = bt.push || [1, 1, 0.5, 0.5]; const z = s0 + (s1 - s0) * ease(ls / bt.dur);
-      const sh = bt.shake ? Math.sin(s * 60) * bt.shake : 0;
+      const hit = (E.score?.steps || []).find((q) => q.delta && s - q.t >= 0 && s - q.t < 0.15);
+      const sh = (bt.shake ? Math.sin(s * 60) * bt.shake : 0) + (hit ? Math.sin(s * 140) * 8 : 0);
       x.save(); x.translate(540 + sh, 960); x.scale(z, z); x.translate(-540 - (cx - 0.5) * 1080 * (1 - 1 / z), -960 - (cy - 0.5) * 1920 * (1 - 1 / z));
       x.drawImage(im, 0, 0, 1080, 1920); x.restore();
       const font = (w, px) => (x.font = `${w} ${px}px Archivo`);
@@ -45,12 +46,16 @@ const fs = require("fs"), os = require("os"), path = require("path"), { execFile
       const S = E.score;
       if (S && s < (S.until ?? 1e9)) {
         const st = S.steps.filter((q) => s >= q.t).pop();
-        const lab = `${S.label} ${st.v}/5`; pill({ text: lab, y: S.y, px: 62, color: st.v === "5" ? "amber" : "red", cx: S.cx }, st.t > 0 ? pop(st.t) : 1);
-        font(900, 62); const half = (x.measureText(lab).width + 62 * 1.1) / 2;
+        const cx = S.cx ?? 440, k = st.t > 0 ? pop(st.t) : 1, num = `${st.v}/5`;
+        x.save(); x.translate(cx, S.y); x.scale(k, k); x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+        font(900, 40); x.lineWidth = 9; x.strokeStyle = COL.coal; x.strokeText(S.label, 0, -112); x.fillStyle = "#fff"; x.fillText(S.label, 0, -112);
+        font(900, 160); x.lineWidth = 18; x.strokeText(num, 0, 0); x.fillStyle = st.v === "5" ? COL.amber : COL.red; x.fillText(num, 0, 0);
+        const half = x.measureText(num).width / 2; x.restore();
         if (st.delta && s - st.t < 0.9) { const a = 1 - Math.max(0, (s - st.t - 0.5) / 0.4); x.globalAlpha = a; font(900, 96); x.fillStyle = COL.red;
-          x.textAlign = "left"; x.textBaseline = "middle"; x.lineWidth = 10; x.strokeStyle = "#fff"; const yy = S.y + 6 - ease((s - st.t) / 0.5) * 30;
-          x.strokeText(st.delta, (S.cx ?? 440) + half + 18, yy); x.fillText(st.delta, (S.cx ?? 440) + half + 18, yy); x.globalAlpha = 1; }
+          x.textAlign = "left"; x.textBaseline = "middle"; x.lineWidth = 10; x.strokeStyle = "#fff"; const yy = S.y - ease((s - st.t) / 0.5) * 40;
+          x.strokeText(st.delta, cx + half + 24, yy); x.fillText(st.delta, cx + half + 24, yy); x.globalAlpha = 1; }
       }
+      if (hit) { x.fillStyle = `rgba(229,72,26,${0.28 * (1 - (s - hit.t) / 0.15)})`; x.fillRect(0, 0, 1080, 1920); }
       for (const o of E.pills || []) if (s >= o.from && s < (o.to ?? 1e9)) pill(o, pop(o.from));
       // a quick white flash on every cut
       for (const q of E.beats) { const d = s - q.t; if (q.t > 0 && d >= 0 && d < 0.07) { x.fillStyle = `rgba(255,255,255,${0.3 * (1 - d / 0.07)})`; x.fillRect(0, 0, 1080, 1920); } }
